@@ -1,23 +1,150 @@
-import { Feather } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
-import React from 'react';
+import { Feather } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
+import React from "react";
 
 export default function TabLayout() {
-  const iconStyle = { iconeSize: 20, unfocused: '#2B3856', focused: 'gray' };
+  const iconStyle = { iconeSize: 18, unfocused: "#2B3856", focused: "gray" };
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor:'#2B3856',
-        tabBarInactiveTintColor: 'gray',
-        tabBarAllowFontScaling: true
-    }}>
+        tabBarActiveTintColor: "#2B3856",
+        tabBarInactiveTintColor: "gray",
+        tabBarAllowFontScaling: true,
+        tabBarStyle: {
+          alignItems: "center",
+          backgroundColor: "#E4E6EB",
+          borderTopColor: "#e4e6eb",
+          borderTopWidth: 0,
+          height: 40,
+          paddingBottom: 5,
+        },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: '',
-          tabBarIcon: ({ focused }) => <Feather name={"home"} size={iconStyle.iconeSize}  color={ focused ? iconStyle.focused : iconStyle.unfocused} />,
-          headerStyle: {backgroundColor: 'transparent', shadowColor: 'transparent'}, headerShown: false,
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"home"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="(fleet)"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"truck"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="(drivers)"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"users"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="(spare_parts)"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"tool"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="(projects)"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"table"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="(tires)"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"disc"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="batteries"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"battery"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
         }}
       />
     </Tabs>

@@ -1,0 +1,80 @@
+import OpenDrawerButton from "@/src/components/customDrawers/drawerButton";
+import TireScreen from "@/src/components/tireScreen";
+import { Dimensions, StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+const screenDimensions = Dimensions.get("window");
+const screenWidth = screenDimensions.width;
+const screenHeight = screenDimensions.height;
+
+const Tires = () => {
+  const {
+    mainContainer,
+    screenTitleContainer,
+    callDrawer,
+    screenTitle,
+    screenTitleText,
+  } = styles;
+
+  return (
+    <SafeAreaProvider style={mainContainer}>
+      <OpenDrawerButton title="Tires" />
+      <TireScreen />
+    </SafeAreaProvider>
+  );
+};
+
+const styles = StyleSheet.create({
+  mainContainer: {
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "space-around",
+    // rowGap: 30,
+    backgroundColor: "#E4E6EB",
+    // backgroundColor: '#f8f9fa'
+  },
+
+  screenTitleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: screenWidth,
+    height: 30,
+    marginTop: 10,
+    marginBottom: 10,
+    borderColor: "#ffffff",
+    borderWidth: 0,
+  },
+
+  callDrawer: {
+    alignSelf: "flex-start",
+    alignItems: "flex-end",
+    justifyContent: "center",
+    position: "absolute",
+    left: 0,
+    width: 50,
+    height: 30,
+    padding: 5,
+    backgroundColor: "#ffffff",
+    borderTopEndRadius: 10,
+    borderBottomEndRadius: 10,
+  },
+
+  screenTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 100,
+    height: 30,
+    padding: 10,
+  },
+
+  screenTitleText: {
+    fontSize: 20,
+    fontWeight: "500",
+    color: "#1e273d",
+    marginBottom: 3,
+  },
+});
+export default Tires;

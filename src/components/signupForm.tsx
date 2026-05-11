@@ -109,19 +109,11 @@ const styles = StyleSheet.create({
         paddingHorizontal: 50,
         backgroundColor: '#2B3856',
         borderRadius: 15,
-
-        ...Platform.select({
-            ios: {
-                shadowColor: 'black',
-                shadowOffset: { width: 1.5, height: 1 },
-                shadowOpacity: 0.5,
-                shadowRadius: 3.84,
-            },
-            android: {
-                elevation: 1,
-                borderRadius: 15
-            }
-        }),
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
         marginBottom: 10
 
     },

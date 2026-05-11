@@ -1,14 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-  
+import MainDashboard from "@/src/components/dashboardScreens/mainDashboard";
+import { StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
-  const { mainContainer } = styles; 
+  const { mainContainer } = styles;
   return (
     <SafeAreaProvider style={mainContainer}>
-      <View>
-        <Text> Its working atleast</Text>
-      </View>
+      <MainDashboard />
     </SafeAreaProvider>
   );
 }
@@ -17,11 +15,7 @@ const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    backgroundColor: "#E4E6EB",
   },
-  subContainer: {
-    flex: 0.5,
-    alignItems: "center",
-    justifyContent: "center"
-  }
 });
