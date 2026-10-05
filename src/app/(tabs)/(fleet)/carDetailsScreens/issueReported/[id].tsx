@@ -1,5 +1,5 @@
 import BackButton from "@/src/components/customDrawers/backButton";
-import ReportIssueScreen from "@/src/components/reportCarIssue";
+import CarIssueForm from "@/src/components/reportCarIssue";
 import { useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -11,7 +11,7 @@ const VehicleIssueDetails = () => {
   return (
     <SafeAreaProvider style={mainContainer}>
       <BackButton title="Reported Issues" href="/(tabs)/(fleet)/cars" />
-      <ReportIssueScreen ID={Number(id)} Purpose="edit" />
+      <CarIssueForm Id={Number(id)} Purpose="edit" />
     </SafeAreaProvider>
   );
 };
@@ -23,8 +23,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-around",
     // rowGap: 30,
-    // backgroundColor: "#E4E6EB",
-    backgroundColor: "#f8f9fa",
+    backgroundColor: "#E4E6EB",
+    // backgroundColor: "#f8f9fa",
   },
 });
 

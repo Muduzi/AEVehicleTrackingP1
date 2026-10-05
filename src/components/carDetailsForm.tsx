@@ -10,10 +10,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import {
+  FormTextInput as TextInput,
+  formButtonStyle,
+  formLabelStyle,
+} from "./formTextInput";
 
 type CarDetails = {
   year_of_purchase?: string;
@@ -92,22 +96,6 @@ type CarDetails = {
   created_at?: number;
 };
 
-type CarDetailsForm = {
-  id: number;
-  year_of_purchase: string;
-  registration_date: string;
-  registration_number: string;
-  document_control_number: string;
-  car_type: string;
-  car_category: string;
-  mileage_unit: string;
-  purchase_mileage: number;
-  current_mileage: number;
-  status: boolean;
-  service_interval: number;
-  car_id: number;
-};
-
 type Car = {
   brand_name?: string;
   model_name?: string;
@@ -129,6 +117,59 @@ type Car = {
   created_at?: string;
 };
 
+type User = {
+  user_name?: string;
+  email?: string;
+  is_active?: boolean;
+  id?: number;
+  created_at?: string;
+};
+
+type Project = {
+  name?: string;
+  description?: string;
+  leader_id?: number;
+  status?: boolean;
+  start?: string;
+  end?: string;
+  leader?: User;
+  sub_project?: SubProject[];
+  id?: number;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type SubProject = {
+  name?: string;
+  description?: string;
+  leader_id?: number;
+  status?: boolean;
+  start?: string;
+  end?: string;
+  parent_id?: number;
+  leader?: User;
+  id?: number;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type CarDetailsForm = {
+  id: number;
+  year_of_purchase: string;
+  registration_date: string;
+  registration_number: string;
+  document_control_number: string;
+  car_type: string;
+  car_category: string;
+  mileage_unit: string;
+  purchase_mileage: number;
+  current_mileage: number;
+  status: boolean;
+  service_interval: number;
+  car_id: number;
+  project_id: number;
+};
+
 const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
   const [carDetailsForm, setCarDetailsForm] = useState<CarDetailsForm | null>(
     null,
@@ -137,6 +178,24 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
   const [carDetails, setCarDetails] = useState<CarDetails | null>(null);
   const [purchaseDate, setPurchaseDate] = useState<Date>(new Date());
   const [registrationDate, setRegistrationDate] = useState<Date>(new Date());
+  const [activeField, setActiveField] = useState<string | null>(null);
+
+  const getInputStyle = (fieldName: string) => [
+    textInput,
+    activeField === fieldName ? textInputFocused : undefined,
+  ];
+
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [project, setProject] = useState<Project | null>(null);
+
+  const getProjects = async () => {
+    try {
+      const response = await api.get("/project/all_projects");
+      setProjects(response.data);
+    } catch (error) {
+      alert(`Error fetching projects: ${error}`);
+    }
+  };
 
   const getCar = async (id: number) => {
     try {
@@ -165,6 +224,7 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     } else if (Purpose == "edit") {
       getCarDetails(Id);
     }
+    getProjects();
   }, [Id]);
 
   const router = useRouter();
@@ -183,9 +243,18 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     { label: "Box Truck", value: "Box Truck" },
   ];
 
-  const handleOnchange = (name: string, value: string) => {
-    setCarDetailsForm((prev) => ({ ...prev, [name]: value }) as CarDetailsForm);
-    setCarDetails((prev) => prev && ({ ...prev, [name]: value } as CarDetails));
+  const projectOptions = (projects || [])
+    .filter((project) => project.id !== undefined && project.id !== null)
+    .map((project) => ({
+      label: project.name || "",
+      value: Number(project.id),
+    }));
+
+  const handleOnchange = (name: string, value: any) => {
+    setCarDetailsForm(
+      (prev) => ({ ...(prev ?? {}), [name]: value }) as CarDetailsForm,
+    );
+    setCarDetails((prev) => ({ ...(prev ?? {}), [name]: value }) as CarDetails);
   };
 
   const handleDateOnchange = (field: string, selectedDate?: Date) => {
@@ -237,13 +306,31 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
   };
 
   const handleSubmit = async () => {
-    const carDetailsData = {
-      ...carDetailsForm,
-      ["car_id"]: car?.id,
+    const carDetailsData: any = {
+      ...(carDetailsForm ?? {}),
+      purchase_mileage: Number(carDetailsForm?.purchase_mileage),
+      current_mileage: Number(carDetailsForm?.current_mileage),
+      car_id: car?.id,
+      mileage_unit: "km",
+      status: true,
     };
+
+    // ensure project_id is numeric when present
+    if (
+      carDetailsData.project_id !== undefined &&
+      carDetailsData.project_id !== null
+    ) {
+      carDetailsData.project_id = Number(carDetailsData.project_id);
+    }
+
+    if (projects.length == 1) {
+      carDetailsData.project_id = Number(projects[0].id);
+    }
+
     alert(`car_deatils form: ${JSON.stringify(carDetailsData)}`);
     try {
-      console.log("Submitting car details:", carDetailsData);
+      console.log(`Submitting car details: ${JSON.stringify(carDetailsData)}`);
+
       if (Purpose == "edit") {
         const response = await api.patch(`/car_details/${Id}/`, carDetailsData);
         alert(
@@ -256,6 +343,9 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
         );
       }
       router.push("/cars");
+      alert(
+        `Car details submitted successfully: ${JSON.stringify(carDetailsData)}`,
+      );
     } catch (error) {
       console.error("Error submitting car details:", error);
       if (error instanceof AxiosError) {
@@ -273,6 +363,7 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     fieldContainer,
     lastFiledContainer,
     textInput,
+    textInputFocused,
     fieldText,
     formButton,
   } = styles;
@@ -287,10 +378,12 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
         <View style={fieldContainer}>
           <Text style={fieldText}>Registration Number</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("registration_number")}
             value={carDetails?.registration_number?.split("T")[0]}
             onChangeText={(text) => handleOnchange("registration_number", text)}
             placeholder="registration number"
+            onFocus={() => setActiveField("registration_number")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
@@ -298,12 +391,17 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
 
           {Platform.OS === "web" ? (
             <input
-              style={textInput}
+              style={{
+                ...textInput,
+                ...(activeField === "year_of_purchase" ? textInputFocused : {}),
+              }}
               type="date"
               value={purchaseDate.toISOString().split("T")[0]}
               onChange={(e) =>
                 handleDateOnchange("year_of_purchase", new Date(e.target.value))
               }
+              onFocus={() => setActiveField("year_of_purchase")}
+              onBlur={() => setActiveField(null)}
             />
           ) : (
             <DateTimePicker
@@ -323,7 +421,12 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
 
           {Platform.OS === "web" ? (
             <input
-              style={textInput}
+              style={{
+                ...textInput,
+                ...(activeField === "registration_date"
+                  ? textInputFocused
+                  : {}),
+              }}
               type="date"
               value={registrationDate.toISOString().split("T")[0]}
               onChange={(e) =>
@@ -332,6 +435,8 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
                   new Date(e.target.value),
                 )
               }
+              onFocus={() => setActiveField("registration_date")}
+              onBlur={() => setActiveField(null)}
             />
           ) : (
             <DateTimePicker
@@ -382,26 +487,48 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
         <View style={fieldContainer}>
           <Text style={fieldText}>Purchase Mileage</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("purchase_mileage")}
             value={carDetails?.purchase_mileage?.toString() || ""}
-            onChangeText={(text) => handleOnchange("purchase_mileage", text)}
+            onChangeText={(text) =>
+              handleOnchange("purchase_mileage", Number(text))
+            }
+            onFocus={() => setActiveField("purchase_mileage")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
           <Text style={fieldText}>Current Mileage</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("current_mileage")}
             value={carDetails?.current_mileage?.toString() || ""}
-            onChangeText={(text) => handleOnchange("current_mileage", text)}
+            onChangeText={(text) =>
+              handleOnchange("current_mileage", Number(text))
+            }
+            onFocus={() => setActiveField("current_mileage")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
       </View>
       <View style={[fieldContainer, lastFiledContainer]}>
         <Text style={fieldText}>Service Interval</Text>
         <TextInput
-          style={textInput}
+          style={getInputStyle("service_interval")}
           value={carDetails?.service_interval?.toString() || ""}
-          onChangeText={(text) => handleOnchange("service_interval", text)}
+          onChangeText={(text) =>
+            handleOnchange("service_interval", Number(text))
+          }
+          onFocus={() => setActiveField("service_interval")}
+          onBlur={() => setActiveField(null)}
+        />
+      </View>
+      <View style={[fieldContainer, { width: "49%" }]}>
+        <Text style={fieldText}>Project</Text>
+        <DropDownList
+          title="Project"
+          items={projectOptions}
+          selectedValue={carDetailsForm?.project_id ?? carDetails?.project_id}
+          onSelectItem={(value) => handleOnchange("project_id", Number(value))}
+          style={[textInput, { width: "auto", minHeight: 30, zIndex: 20 }]}
         />
       </View>
 
@@ -468,10 +595,9 @@ const styles = StyleSheet.create({
   },
 
   fieldText: {
-    color: "#060c1aff",
-    fontSize: 14,
     width: "100%",
     height: 20,
+    ...formLabelStyle,
   },
 
   titleText: {
@@ -483,10 +609,18 @@ const styles = StyleSheet.create({
     height: 30,
     color: "#3d474eff",
     fontSize: 13,
+    paddingHorizontal: 5,
     backgroundColor: "#f8f9fa",
     borderColor: "transparent",
     borderWidth: 1,
     borderRadius: 10,
+  },
+
+  textInputFocused: {
+    borderColor: "#808080",
+    outlineColor: "#808080",
+    outlineStyle: "solid",
+    outlineWidth: 1,
   },
 
   formButton: {
@@ -497,10 +631,9 @@ const styles = StyleSheet.create({
     color: "white",
     paddingVertical: 5,
     paddingHorizontal: 40,
-    backgroundColor: "#0b0c0eff",
-    borderRadius: 15,
     marginTop: 5,
     marginBottom: 15,
+    ...formButtonStyle,
   },
 });
 

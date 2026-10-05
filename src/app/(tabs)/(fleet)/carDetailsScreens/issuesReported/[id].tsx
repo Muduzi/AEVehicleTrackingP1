@@ -22,8 +22,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-around",
     // rowGap: 30,
-    // backgroundColor: "#E4E6EB",
-    backgroundColor: "#f8f9fa",
+    backgroundColor: "#E4E6EB",
+    // backgroundColor: "#f8f9fa",
   },
 });
 

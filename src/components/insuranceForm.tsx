@@ -1,72 +1,64 @@
 import api from "@/src/components/api";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Alert,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
+import { FormTextInput as TextInput } from "./formTextInput";
 
-type Insurance = {
-  provider?: string;
-  policy_number?: string;
-  issue_date?: string;
-  start_date?: string;
-  expiry_date?: string;
-  car_details_id?: number;
-  car_details: {
-    year_of_purchase?: string;
-    registration_date?: string;
-    registration_number?: string;
-    document_control_number?: string;
-    car_type?: string;
-    car_category?: string;
-    mileage_unit?: string;
-    purchase_mileage?: number;
-    current_mileage?: number;
-    status?: boolean;
-    service_interval?: number;
-    car_id?: number;
-    car: {
-      brand_name?: string;
-      model_name?: string;
-      model_code?: string;
-      year_of_make?: string;
-      chassis_number?: string;
-      engine_version?: string;
-      engine_number?: string;
-      engine_size?: number;
-      transmission?: string;
-      drive_system?: string;
-      fuel_type?: string;
-      seats?: number;
-      color?: string;
-      weight_unit?: string;
-      carrying_capacity?: number;
-      towing_capacity?: number;
-      id?: number;
-      created_at?: string;
-    };
-    id?: number;
-    created_at?: string;
-  };
+type CarDetails = {
+  registration_number?: string;
   id?: number;
-  created_at?: string;
 };
 
 type InsuranceForm = {
-  provider?: string;
-  policy_number?: string;
-  issue_date?: string;
-  start_date?: string;
-  expiry_date?: string;
-  car_details_id?: number;
+  provider: string;
+  policy_number: string;
+  issue_date: string;
+  start_date: string;
+  expiry_date: string;
+  car_details_id: number;
 };
+
+type DateField = "issue_date" | "start_date" | "expiry_date";
+
+const dateFields: { field: DateField; label: string }[] = [
+  { field: "issue_date", label: "Issue date" },
+  { field: "start_date", label: "Start date" },
+  { field: "expiry_date", label: "Expiry date" },
+];
+
+const toDateString = (date: Date) => {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const parseDate = (value?: string) => {
+  if (!value) return new Date();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+};
+
+const webDateInputStyle = {
+  width: "100%",
+  height: 44,
+  padding: "0 12px",
+  color: "#1F2937",
+  backgroundColor: "#F8FAFC",
+  border: "1px solid #DDE5EE",
+  borderRadius: 10,
+  fontSize: 14,
+  boxSizing: "border-box",
+};
+
 const InsuranceFormScreen = ({
   carDetailsId,
   Purpose,
@@ -74,326 +66,355 @@ const InsuranceFormScreen = ({
   carDetailsId: number;
   Purpose: string;
 }) => {
-  const [insurance, setInsurance] = useState<Insurance>();
-  const [insuranceForm, setInsuranceForm] = useState<InsuranceForm>({
+  const router = useRouter();
+  const [carDetails, setCarDetails] = useState<CarDetails>();
+  const [insuranceId, setInsuranceId] = useState<number>();
+  const [activeDate, setActiveDate] = useState<DateField | null>(null);
+  const [form, setForm] = useState<InsuranceForm>({
     provider: "",
     policy_number: "",
     issue_date: "",
     start_date: "",
     expiry_date: "",
     car_details_id: carDetailsId,
-  }); //insurance form useState because i want to collect only the fields which have been changed
+  });
 
-  const [date, setDate] = useState(new Date());
-
-  const getCarDetails = async (id: number) => {
-    try {
-      const response = await api.get(`/car_details/this_car/${id}`);
-
-      setInsurance((prev) => ({
-        ...prev,
-        car_details: {
-          ...prev?.car_details,
-          ...response.data,
-        },
-      }));
-    } catch (error) {
-      alert(`failed to get car details: ${error}`);
-    }
-  };
-
-  const getInsurance = async (id: number) => {
-    try {
-      const response = await api.get(`/insurance/by_car/$${id}`);
-      setInsurance(response.data);
-    } catch (error) {
-      console.log(`failed to fetch insurance::::${error}`);
-    }
-  };
   useEffect(() => {
-    if (Purpose === "create") {
-      getCarDetails(carDetailsId);
-    } else if (Purpose === "edit") {
-      getInsurance(carDetailsId);
+    const loadData = async () => {
+      try {
+        const carResponse = await api.get(
+          `/car_details/this_car/${carDetailsId}`,
+        );
+        setCarDetails(carResponse.data);
+
+        if (Purpose === "edit") {
+          const response = await api.get(`/insurance/by_car/${carDetailsId}`);
+          const data = Array.isArray(response.data)
+            ? response.data[0]
+            : response.data;
+
+          if (data) {
+            setInsuranceId(data.id);
+            setForm({
+              provider: data.provider ?? "",
+              policy_number: data.policy_number ?? "",
+              issue_date: data.issue_date?.split("T")[0] ?? "",
+              start_date: data.start_date?.split("T")[0] ?? "",
+              expiry_date: data.expiry_date?.split("T")[0] ?? "",
+              car_details_id: data.car_details_id ?? carDetailsId,
+            });
+          }
+        }
+      } catch {
+        alert("Could not load insurance or vehicle details.");
+      }
+    };
+
+    loadData();
+  }, [carDetailsId, Purpose]);
+
+  const updateDate = (field: DateField, date?: Date) => {
+    if (date) {
+      setForm((previous) => ({
+        ...previous,
+        [field]: toDateString(date),
+      }));
     }
-  }, [carDetailsId]);
-
-  const handleOnChange = (label: string, value: any) => {
-    setInsurance((prev) => ({ ...prev, [label]: value }) as Insurance);
-    setInsuranceForm((prev) => ({ ...prev, [label]: value }));
-  };
-
-  const handleDateOnchange = (field: any, selectedDate?: Date) => {
-    const currentDate = selectedDate || date;
-    setDate(currentDate);
-    setInsurance(
-      (prev) =>
-        ({
-          ...prev,
-          [field]: currentDate.toISOString().split("T")[0],
-        }) as Insurance,
-    );
-    setInsuranceForm((prev) => ({
-      ...prev,
-      [field]: currentDate.toISOString().split("T")[0],
-    }));
+    setActiveDate(null);
   };
 
   const handleSubmit = async () => {
+    if (
+      !form.provider.trim() ||
+      !form.policy_number.trim() ||
+      !form.issue_date ||
+      !form.start_date ||
+      !form.expiry_date
+    ) {
+      alert("Please complete all insurance fields before submitting.");
+      return;
+    }
+
     const data = {
-      ...insuranceForm,
-      certificate_number: insuranceForm.policy_number
-        ? insuranceForm.policy_number
-        : NaN,
-      start_date: insuranceForm.start_date
-        ? new Date(insuranceForm.start_date)
-        : NaN,
-      expiry_date: insuranceForm.expiry_date
-        ? new Date(insuranceForm.expiry_date)
-        : NaN,
-      car_details_id: insuranceForm.car_details_id
-        ? Number(insuranceForm.car_details_id)
-        : NaN,
+      provider: form.provider.trim(),
+      policy_number: form.policy_number.trim(),
+      issue_date: `${form.issue_date}T00:00:00`,
+      start_date: `${form.start_date}T00:00:00`,
+      expiry_date: `${form.expiry_date}T00:00:00`,
+      car_details_id: Number(form.car_details_id || carDetailsId),
     };
 
-    if (Purpose === "create") {
-      try {
-        alert(`:::::::::::::::::::::::${JSON.stringify(data)}}`);
-        const response = await api.post("/insurance/", data);
-        setInsurance(response.data);
-        Alert.alert("insurance added succefully");
-      } catch (error) {
-        alert(
-          `failed to create an insurance record:::::::::::::::::/n ${error}`,
-        );
+    try {
+      if (Purpose === "create") {
+        await api.post("/insurance/", data);
+        alert("Insurance record added successfully.");
+
+        router.push({
+          pathname:
+            "/(tabs)/(fleet)/carDetailsScreens/cofAndInsuranceGroup/cofAndInsurance/[id]",
+          params: { id: Number(carDetailsId) },
+        });
+      } else {
+        await api.patch(`/insurance/${insuranceId}`, data);
+        alert("Insurance updated successfully.");
       }
-    } else if (Purpose == "edit") {
-      try {
-        const response = await api.patch(`/insurance/${insurance?.id}`, data);
-        setInsurance(response.data);
-        setInsurance((prev) => ({
-          ...prev,
-          car_details: {
-            ...prev?.car_details,
-            ...response.data,
-          },
-        }));
-        alert(`updated insurance successfully: detaisl; ${insurance}`);
-      } catch (error) {
-        alert(`failed to update insurance record; details:${error}`);
-      }
+    } catch {
+      alert("Could not save insurance. Please try again.");
     }
   };
 
-  const {
-    subContainer,
-    sectionContainer,
-    fieldContainer,
-    fieldText,
-    textInput,
-    formButton,
-  } = styles;
+  const renderDateField = (field: DateField, label: string) => (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+
+      {Platform.OS === "web" ? (
+        <input
+          type="date"
+          value={form[field]}
+          onChange={(event) =>
+            setForm((previous) => ({
+              ...previous,
+              [field]: event.target.value,
+            }))
+          }
+          style={webDateInputStyle as any}
+        />
+      ) : (
+        <>
+          <TouchableOpacity
+            style={styles.dateButton}
+            onPress={() => setActiveDate(field)}
+          >
+            <Text
+              style={[
+                styles.dateButtonText,
+                !form[field] && styles.datePlaceholder,
+              ]}
+            >
+              {form[field] || `Select ${label.toLowerCase()}`}
+            </Text>
+          </TouchableOpacity>
+
+          {activeDate === field && (
+            <DateTimePicker
+              value={parseDate(form[field])}
+              mode="date"
+              display={Platform.OS === "ios" ? "spinner" : "default"}
+              onChange={(_, selectedDate) => updateDate(field, selectedDate)}
+            />
+          )}
+        </>
+      )}
+    </View>
+  );
 
   return (
     <ScrollView
+      style={styles.subContainer}
+      contentContainerStyle={styles.subContainerContent}
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={subContainer}
     >
-      <View style={sectionContainer}>
-        <View style={[fieldContainer, { opacity: 0.5 }]}>
-          <Text style={fieldText}>Registration Number</Text>
+      <View style={styles.card}>
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>VEHICLE MANAGEMENT</Text>
+          <Text style={styles.title}>
+            {Purpose === "edit" ? "Edit Insurance" : "Add Insurance"}
+          </Text>
+          <Text style={styles.subtitle}>
+            Enter the policy details and coverage dates.
+          </Text>
+        </View>
+
+        <View style={styles.vehicleSummary}>
+          <Text style={styles.summaryLabel}>VEHICLE</Text>
+          <Text style={styles.vehicleName}>
+            {carDetails?.registration_number || "Vehicle details loading"}
+          </Text>
+        </View>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Insurance provider</Text>
           <TextInput
-            style={textInput}
-            editable={false}
-            placeholder="registration number"
-            onChangeText={(text) => {
-              handleOnChange("registration_number", text);
-            }}
-            value={insurance?.car_details?.registration_number}
+            style={styles.input}
+            value={form.provider}
+            onChangeText={(provider) =>
+              setForm((previous) => ({ ...previous, provider }))
+            }
+            placeholder="Enter insurance provider"
+            placeholderTextColor="#94A3B8"
           />
         </View>
-        <View style={fieldContainer}>
-          <Text style={fieldText}>Insurance Provider</Text>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Policy number</Text>
           <TextInput
-            style={textInput}
-            placeholder="enter the insurance providers name"
-            onChangeText={(text) => {
-              handleOnChange("provider", text);
-            }}
-            value={insurance?.provider}
+            style={styles.input}
+            value={form.policy_number}
+            onChangeText={(policy_number) =>
+              setForm((previous) => ({ ...previous, policy_number }))
+            }
+            placeholder="Enter policy number"
+            placeholderTextColor="#94A3B8"
           />
         </View>
-        <View style={fieldContainer}>
-          <Text style={fieldText}>Policy Number</Text>
-          <TextInput
-            style={textInput}
-            placeholder="enter the policy number"
-            onChangeText={(text) => {
-              handleOnChange("policy_number", text);
-            }}
-            value={insurance?.policy_number}
-          />
-        </View>
+
+        {dateFields.map(({ field, label }) => (
+          <View key={field}>{renderDateField(field, label)}</View>
+        ))}
+
+        <TouchableOpacity
+          style={styles.submitButton}
+          onPress={handleSubmit}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.submitButtonText}>
+            {Purpose === "create" ? "Submit Insurance" : "Save Changes"}
+          </Text>
+        </TouchableOpacity>
       </View>
-      <View style={sectionContainer}>
-        <View style={fieldContainer}>
-          <Text style={fieldText}>Issue Date</Text>
-          {Platform.OS === "web" ? (
-            <input
-              style={textInput}
-              type="date"
-              value={insurance?.issue_date?.split("T")[0] || ""}
-              onChange={(e) =>
-                handleDateOnchange("issue_date", new Date(e.target.value))
-              }
-            />
-          ) : (
-            <DateTimePicker
-              style={textInput}
-              value={new Date(insurance?.issue_date || new Date()) as any}
-              mode="date"
-              is24Hour={true}
-              display={Platform.OS === "ios" ? "spinner" : "default"}
-              onChange={(event, selectedDate) =>
-                handleDateOnchange("issue_date", selectedDate)
-              }
-            />
-          )}
-        </View>
-        <View style={fieldContainer}>
-          <Text style={fieldText}>Start Date</Text>
-          {Platform.OS === "web" ? (
-            <input
-              style={textInput}
-              type="date"
-              value={insurance?.start_date?.split("T")[0] || ""}
-              onChange={(e) =>
-                handleDateOnchange("start_date", new Date(e.target.value))
-              }
-            />
-          ) : (
-            <DateTimePicker
-              style={textInput}
-              value={new Date(insurance?.start_date || new Date()) as any}
-              mode="date"
-              is24Hour={true}
-              display={Platform.OS === "ios" ? "spinner" : "default"}
-              onChange={(event, selectedDate) =>
-                handleDateOnchange("start_date", selectedDate)
-              }
-            />
-          )}
-        </View>
-        <View style={fieldContainer}>
-          <Text style={fieldText}>Expiry Date</Text>
-          {Platform.OS === "web" ? (
-            <input
-              style={textInput}
-              type="date"
-              value={insurance?.expiry_date?.split("T")[0] || ""}
-              onChange={(e) =>
-                handleDateOnchange("expiry_date", new Date(e.target.value))
-              }
-            />
-          ) : (
-            <DateTimePicker
-              style={textInput}
-              value={new Date(insurance?.expiry_date || new Date()) as any}
-              mode="date"
-              is24Hour={true}
-              display={Platform.OS === "ios" ? "spinner" : "default"}
-              onChange={(event, selectedDate) =>
-                handleDateOnchange("expiry_date", selectedDate)
-              }
-            />
-          )}
-        </View>
-      </View>
-      <TouchableOpacity style={formButton} onPress={handleSubmit}>
-        <Text style={{ color: "white", fontSize: 15 }}>Submit</Text>
-      </TouchableOpacity>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   subContainer: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 700,
+  },
+  subContainerContent: {
     flexGrow: 1,
-    flexDirection: "column",
-    alignSelf: "center",
     alignItems: "center",
-    justifyContent: "flex-start",
-    position: "relative",
-    rowGap: 15,
-    width: 500,
-    marginTop: 15,
-    marginBottom: 25,
-    padding: 0,
-    backgroundColor: "transparent",
+    padding: 16,
   },
-  sectionContainer: {
-    flex: 0.5,
-    flexDirection: "column",
-    justifyContent: "space-evenly",
-    rowGap: 10,
-    columnGap: 2,
-    width: "95%",
-    minHeight: 300,
-    maxHeight: "auto",
-    paddingHorizontal: 5,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: "white",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  fieldContainer: {
-    flexDirection: "column",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    width: "99%",
-    height: 80,
-    padding: 5,
-    borderRadius: 10,
-    backgroundColor: "white",
-  },
-  fieldText: {
-    color: "#060c1aff",
-    fontSize: 14,
+  card: {
     width: "100%",
-    height: 20,
-  },
-
-  titleText: {
-    fontSize: 14,
-  },
-
-  textInput: {
-    width: "100%",
-    height: 30,
-    color: "#3d474eff",
-    fontSize: 13,
-    backgroundColor: "#f8f9fa",
-    borderColor: "transparent",
+    maxWidth: 700,
+    padding: 16,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
+    borderColor: "#E2E8F0",
     borderRadius: 10,
   },
-
-  formButton: {
+  header: {
+    paddingBottom: 16,
+    marginBottom: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF2F7",
+  },
+  eyebrow: {
+    marginBottom: 5,
+    color: "#64748B",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+  title: {
+    color: "#2B3856",
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  subtitle: {
+    marginTop: 5,
+    color: "#64748B",
+    fontSize: 13,
+  },
+  vehicleSummary: {
+    padding: 13,
+    marginBottom: 18,
+    borderBottomWidth: 1,
+    borderColor: "#E5EBF2",
+    borderRadius: 0,
+  },
+  summaryLabel: {
+    marginBottom: 4,
+    color: "#64748B",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.5,
+  },
+  vehicleName: {
+    color: "#2B3856",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  registration: {
+    marginTop: 3,
+    color: "#64748B",
+    fontSize: 12,
+  },
+  field: {
+    marginBottom: 16,
+  },
+  label: {
+    marginBottom: 7,
+    color: "#334155",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  input: {
+    width: "100%",
+    minHeight: 36,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    color: "#1F2937",
+    fontSize: 14,
+    backgroundColor: "#f8f9fa",
+    borderWidth: 1,
+    borderColor: "#d3dbe0",
+    borderRadius: 8,
+  },
+  dateButton: {
+    minHeight: 36,
+    width: "100%",
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    backgroundColor: "#f8f9fa",
+    borderWidth: 1,
+    borderColor: "#d3dbe0",
+    borderRadius: 8,
+  },
+  datePlaceholder: {
+    color: "#94A3B8",
+  },
+  dateButtonText: {
+    color: "#1F2937",
+    fontSize: 14,
+  },
+  multilineInput: {
+    minHeight: 92,
+  },
+  dropdown: {
+    width: "100%",
+    minHeight: 36,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    color: "#1F2937",
+    fontSize: 14,
+    backgroundColor: "#f8f9fa",
+    borderWidth: 1,
+    borderColor: "#d3dbe0",
+    borderRadius: 8,
+  },
+  submitButton: {
     alignSelf: "center",
+    width: "60%",
+    minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
-    color: "white",
-    paddingVertical: 5,
-    paddingHorizontal: 40,
-    backgroundColor: "#0b0c0eff",
-    borderRadius: 15,
-    marginTop: 5,
-    marginBottom: 15,
+    marginTop: 2,
+    backgroundColor: "#4b5961",
+    borderRadius: 8,
+  },
+  disabledButton: {
+    opacity: 0.65,
+  },
+  submitButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
   },
 });
+
 export default InsuranceFormScreen;

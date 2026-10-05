@@ -14,7 +14,10 @@ const CreateCarDetails = () => {
 
   return (
     <SafeAreaProvider style={mainContainer}>
-      <BackButton title="Edit Car Details" />
+      <BackButton
+        title="Edit Car Details"
+        href={`/(tabs)/(fleet)/carDetailsScreens/carDetails/${id}`}
+      />
       <CarDetailsForm Id={Number(id)} Purpose="edit" />
     </SafeAreaProvider>
   );

@@ -7,7 +7,7 @@ const AddCollection = () => {
   const { mainContainer } = styles;
   return (
     <SafeAreaProvider style={mainContainer}>
-      <OpenDrawerButton title="Add Spare Part" />
+      <OpenDrawerButton title="Craate Spare Part Collection" />
       <CollectionForm ID={0} Purpose="add" />
     </SafeAreaProvider>
   );

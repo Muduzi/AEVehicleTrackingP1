@@ -1,7 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const CustomCarsDrawer = () => {
   const [searchItem, setSearchItem] = useState("");
@@ -59,7 +65,8 @@ const CustomCarsDrawer = () => {
           router.push("/cars");
         }}
       >
-        <Feather name="truck" size={18} color="#2B3856" /> Vehicles
+        <Feather name="truck" size={18} color="#2B3856" />
+        <Text>Vehicles</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -68,7 +75,8 @@ const CustomCarsDrawer = () => {
           router.push("/createcar");
         }}
       >
-        <Feather name="plus" size={18} color="#2B3856" /> Vehicle
+        <Feather name="plus" size={18} color="#2B3856" />
+        <Text>Vehicle</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[gotoButton, CurrentPage("/fleetIssuesHistory")]}
@@ -76,8 +84,8 @@ const CustomCarsDrawer = () => {
           router.push("/fleetIssuesHistory");
         }}
       >
-        <Feather name="alert-triangle" size={18} color="#2B3856" /> Issues
-        History
+        <Feather name="alert-triangle" size={18} color="#2B3856" />
+        <Text>Issues History</Text>
       </TouchableOpacity>
     </View>
   );

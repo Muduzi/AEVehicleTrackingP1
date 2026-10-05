@@ -1,7 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import api from "../api";
 
 type CarDetails = {
@@ -105,12 +111,12 @@ const CarDetailsDrawer = () => {
       // }))
       setCarDetails(response.data);
     } catch (error) {
-      console.error("Error fetching car details:", error);
+      alert(`Error fetching car details: ${error}`);
     }
   };
 
   useEffect(() => {
-    getCarDetails(Number(id));
+    // getCarDetails(Number(id));
   }, [id]);
 
   const CurrentPage = (page: string) => {
@@ -144,6 +150,13 @@ const CarDetailsDrawer = () => {
     router.push({
       pathname:
         "/(tabs)/(fleet)/carDetailsScreens/cofAndInsuranceGroup/cofAndInsurance/[id]",
+      params: { id: Number(id) },
+    });
+  };
+
+  const gotoCarImages = () => {
+    router.push({
+      pathname: "/(tabs)/(fleet)/carDetailsScreens/createCarImages/[id]",
       params: { id: Number(id) },
     });
   };
@@ -195,7 +208,7 @@ const CarDetailsDrawer = () => {
         }}
       >
         <Feather name="truck" size={18} color="#2B3856" />
-        {carDetails?.registration_number}
+        <Text>{carDetails?.registration_number}</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[gotoButton, CurrentPage("/carDetailsScreens/issuesReported")]}
@@ -203,8 +216,8 @@ const CarDetailsDrawer = () => {
           gotoIssuesScreen();
         }}
       >
-        <Feather name="alert-triangle" size={18} color="#2B3856" /> Reported
-        Issue
+        <Feather name="alert-triangle" size={18} color="#2B3856" />
+        <Text>Reported Issue</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -213,7 +226,8 @@ const CarDetailsDrawer = () => {
           gotoReportIssue();
         }}
       >
-        <Feather name="plus" size={18} color="#2B3856" /> Report Issue
+        <Feather name="plus" size={18} color="#2B3856" />
+        <Text>Report Issue</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -222,26 +236,19 @@ const CarDetailsDrawer = () => {
           gotoCOFAndInsurance();
         }}
       >
-        <Feather name="file" size={18} color="#2B3856" /> COF & Insurance
-      </TouchableOpacity>
-
-      {/* <TouchableOpacity
-        style={[gotoButton, CurrentPage("createCOF")]}
-        onPress={() => {
-          gotoCreateCOF();
-        }}
-      >
-        <Feather name="plus" size={18} color="#2B3856" /> New COF
+        <Feather name="file" size={18} color="#2B3856" />
+        <Text>COF & Insurance</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[gotoButton, CurrentPage("createInsurance")]}
+        style={[gotoButton, CurrentPage("cofAndInsurance")]}
         onPress={() => {
-          gotoCreateInsurance();
+          gotoCarImages();
         }}
       >
-        <Feather name="plus" size={18} color="#2B3856" /> New Insurance
-      </TouchableOpacity> */}
+        <Feather name="image" size={18} color="#2B3856" />
+        <Text>Car Images</Text>
+      </TouchableOpacity>
     </View>
   );
 };

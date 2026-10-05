@@ -1,21 +1,29 @@
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import api from "../api";
+
+type User = {
+  user_name?: string;
+  email?: string;
+  is_active?: boolean;
+  id?: number;
+  created_at?: string;
+};
 
 type Driver = {
   user_id?: number;
   phone1?: string;
   phone2?: string;
   id?: number;
-  user: {
-    user_name?: string;
-    email?: string;
-    is_active?: boolean;
-    id?: number;
-    created_at?: string;
-  };
+  user: User;
   licence_duration?: number;
   days_used?: number;
   days_remaining?: number;
@@ -26,10 +34,34 @@ type Driver = {
   created_at?: string;
 };
 
+type Driver_ = {
+  user_id?: number;
+  phone1?: string;
+  phone2?: string;
+  user: User;
+  created_at?: string;
+};
+
+type CarDriver = {
+  car_details_id?: number;
+  driver_id?: number;
+  driver: Driver_;
+  mileage_unit?: string;
+  mileage_first_used?: number;
+  mileage_last_used?: number;
+  cars_driven?: number;
+  service_count?: number;
+  service_cost?: number;
+  created_at?: string;
+};
+
 const DriverDrawerScreen = () => {
   const [searchItem, setSearchItem] = useState("");
   const [searchInputOnFocus, setSearchInputOnFocus] = useState(false);
   const [driverDetails, setDriverDetails] = useState<Driver>();
+  const [carDriverDetails, setCarDriverDetails] = useState<CarDriver | null>(
+    null,
+  );
   const router = useRouter();
 
   const pathName = usePathname();
@@ -39,17 +71,33 @@ const DriverDrawerScreen = () => {
     console.log(`search key: ${searchItem}`);
   };
 
+  const getCarDriverData = async (id: number) => {
+    try {
+      const response = await api.get(`/driver/by_driver/${id}/`);
+      setCarDriverDetails(response.data);
+      alert(
+        `Car-driver data fetched successfully: ${JSON.stringify(response.data)}`,
+      );
+    } catch (error) {
+      alert(`Error fetching car-driver data: ${error}`);
+    }
+  };
+
   const getDriverDetails = async (id: number) => {
     try {
       const response = await api.get(`/driver/by_user/${id}/`);
       setDriverDetails(response.data);
+      alert(
+        `Driver details fetched successfully: ${JSON.stringify(response.data)}`,
+      );
     } catch (error) {
-      console.error("Error fetching driver details:", error);
+      alert(`"Error fetching driver details: ${error}`);
     }
   };
 
   useEffect(() => {
     getDriverDetails(Number(id));
+    getCarDriverData(Number(id));
   }, [id]);
 
   const CurrentPage = (page: string) => {
@@ -84,7 +132,17 @@ const DriverDrawerScreen = () => {
   const gotoAssignDriver = () => {
     router.push({
       pathname: "/(tabs)/(drivers)/(driver)/asignDriver/[id]",
-      params: { id: Number(id) },
+      params: {
+        id: Number(id),
+        Purpose: carDriverDetails ? "edit" : "create",
+      },
+    });
+  };
+
+  const gotoAddDrivingLicence = () => {
+    router.push({
+      pathname: "/(tabs)/(drivers)/(drivingLicence)/addLicence/[id]",
+      params: { id: Number(id), Purpose: "create" },
     });
   };
 
@@ -138,8 +196,8 @@ const DriverDrawerScreen = () => {
         }}
       >
         <Feather name="user" size={18} color="#2B3856" />
-        {driverDetails?.car_registration_number}
-        {driverDetails?.user.user_name}
+        <Text>{driverDetails?.car_registration_number}</Text>
+        <Text>{driverDetails?.user.user_name}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -148,7 +206,8 @@ const DriverDrawerScreen = () => {
           gotoEditDriver();
         }}
       >
-        <Feather name="edit" size={18} color="#2B3856" /> Edit Driver
+        <Feather name="edit" size={18} color="#2B3856" />
+        <Text>Edit Driver</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -157,7 +216,18 @@ const DriverDrawerScreen = () => {
           gotoAssignDriver();
         }}
       >
-        <Feather name="plus" size={18} color="#2B3856" /> Assign Driver
+        <Feather name="plus" size={18} color="#2B3856" />
+        <Text>Assign Driver</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[gotoButton, CurrentPage("/addLicence/")]}
+        onPress={() => {
+          gotoAddDrivingLicence();
+        }}
+      >
+        <Feather name="plus" size={18} color="#2B3856" />
+        <Text>Add Driving Licence</Text>
       </TouchableOpacity>
       {/* 
       <TouchableOpacity

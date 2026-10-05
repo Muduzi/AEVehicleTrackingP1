@@ -9,7 +9,7 @@ const dimensions = Dimensions.get("window");
 const screenWidth = dimensions.width;
 // const screenHeight = dimensions.height;
 
-const BatteryFormScreen = () => {
+const AddBatteryFormScreen = () => {
   const { id } = useLocalSearchParams();
   return (
     <SafeAreaProvider style={[styles.mainContainer, { width: screenWidth }]}>
@@ -22,7 +22,7 @@ const BatteryFormScreen = () => {
           width: screenWidth, // 10% padding on each side
         }}
       >
-        <BatteryForm Id={Number(id)} Purpose="add" />
+        <BatteryForm Id={Number(id)} Purpose="create" />
       </ScrollView>
     </SafeAreaProvider>
   );
@@ -40,4 +40,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default BatteryFormScreen;
+export default AddBatteryFormScreen;

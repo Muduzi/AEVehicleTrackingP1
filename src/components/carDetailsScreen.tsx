@@ -1,17 +1,87 @@
+import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Dimensions,
+  FlatList,
   Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
+import { PieChart } from "react-native-gifted-charts";
 import api from "./api";
 
 const dimensions = Dimensions.get("window");
 const screenWidth = dimensions.width;
+const screenHeight = dimensions.height;
+const isCompact = screenWidth < 900;
+
+type Car = {
+  brand_name?: string;
+  model_name?: string;
+  model_code?: string;
+  year_of_make?: string;
+  chassis_number?: string;
+  engine_version?: string;
+  engine_number?: string;
+  engine_size?: number;
+  transmission?: string;
+  drive_system?: string;
+  fuel_type?: string;
+  seats?: number;
+  color?: string;
+  weight_unit?: string;
+  carrying_capacity?: number;
+  towing_capacity?: number;
+  id?: number;
+  created_at?: string;
+};
+
+type User = {
+  user_name?: string;
+  email?: string;
+  is_active?: boolean;
+  id?: number;
+  created_at?: string;
+};
+
+type Project = {
+  name?: string;
+  description?: string;
+  leader_id?: number;
+  status?: boolean;
+  start?: string;
+  end?: string;
+  leader?: User;
+  id?: number;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type Driver = {
+  user_id?: number;
+  phone1?: string;
+  phone2?: string;
+  user?: User;
+  created_at?: string;
+};
+
+type CarDriver = {
+  car_details_id?: number;
+  driver_id?: number;
+  driver?: Driver;
+  mileage_unit?: string;
+  mileage_first_used?: number;
+  mileage_last_used?: number;
+  cars_driven?: number;
+  service_count?: number;
+  service_cost?: number;
+  created_at?: string;
+};
 
 type CarDetails = {
   year_of_purchase?: string;
@@ -26,146 +96,172 @@ type CarDetails = {
   status?: boolean;
   service_interval?: number;
   project_id?: number;
-  car: {
-    brand_name?: string;
-    model_name?: string;
-    model_code?: string;
-    year_of_make?: string;
-    chassis_number?: string;
-    engine_version?: string;
-    engine_number?: string;
-    engine_size?: number;
-    transmission?: string;
-    drive_system?: string;
-    fuel_type?: string;
-    seats?: number;
-    color?: string;
-    weight_unit?: string;
-    carrying_capacity?: number;
-    towing_capacity?: number;
-    id?: number;
-    created_at?: string;
-  };
-  project: {
-    name?: string;
-    description?: string;
-    leader_id: number;
-    status?: boolean;
-    start?: string;
-    end?: string;
-    leader: {
-      user_name?: string;
-      email?: string;
-      is_active?: boolean;
-      id?: number;
-      created_at?: string;
-    };
-    sub_project?: [];
-    id?: number;
-    created_at?: string;
-    updated_at?: string;
-  };
-  driver: {
-    car_details_id?: number;
-    user_id?: number;
-    mileage_unit?: string;
-    mileage_first_used?: number;
-    mileage_last_used?: number;
-    last_used?: string;
-    id?: number;
-    user: {
-      user_name?: string;
-      email?: string;
-      is_active?: boolean;
-      id?: number;
-      created_at?: string;
-    };
-    created_at?: string;
-  };
+  car?: Car;
+  project?: Project;
+  driver?: CarDriver;
   issues_count?: number;
   mileage_since_last_service?: number;
+  cof_duration?: number;
   cof_days_remaining?: number;
+  insurance_duration?: number;
   insurance_days_remaining?: number;
   id?: number;
-  created_at?: number;
+  created_at?: string;
 };
 
-type Driver = {
-  car_details_id?: number;
-  user_id?: number;
-  mileage_unit?: string;
-  mileage_first_used?: number;
-  mileage_last_used?: number;
-  last_used?: string;
+type Provider = {
+  provider_type?: string;
+  name?: string;
+  email?: string;
+  contact1?: string;
+  contact2?: string;
+  notes?: string;
   id?: number;
   created_at?: string;
+};
+
+type Service = {
+  provider_id?: number;
+  car_details_id?: number;
+  total_cost?: number;
+  start_date?: string;
+  finish_date?: string;
+  provider?: Provider;
+  id?: number;
+  created_at?: string;
+};
+
+type Issue = {
+  car_details_id?: number;
+  breakdown_id?: number;
+  service_id?: number;
+  issue?: string;
+  description?: string;
+  diagnosis?: string;
+  solution?: string;
+  score?: number;
+  car_details?: CarDetails;
+  service?: Service;
+  id?: number;
+  created_at?: string;
+};
+
+type IssuesStats = {
+  total_issues?: number;
+  pending_issues?: number;
+  closed_issues?: number;
 };
 
 const CarDetailsScreen = ({ carId }: { carId: number }) => {
   const router = useRouter();
 
-  const [carDetails, setCarDetails] = useState<CarDetails>();
-  const [driver, setDriver] = useState<Driver>({
-    car_details_id: 0,
-    user_id: 0,
-    mileage_unit: "",
-    mileage_first_used: 0,
-    mileage_last_used: 0,
-    last_used: "",
-    id: 0,
-    created_at: "",
+  const [carDetails, setCarDetails] = useState<CarDetails | null>(null);
+  const [driver, setDriver] = useState<CarDriver | null>(null);
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [issuesStats, setIssuesStats] = useState<IssuesStats>({
+    total_issues: 0,
+    pending_issues: 0,
+    closed_issues: 0,
   });
-
-  const getDriver = async (id: number) => {
-    try {
-      const response = await api.get(`/driver/by_car_details/${id}`);
-      setDriver(response.data);
-    } catch (error) {
-      console.log(`failed to get the driver:::::::::${error}`);
-    }
-  };
 
   const getCarDetails = async (id: number) => {
     try {
       const response = await api.get(`/car_details/this_car/${id}/`);
-      setCarDetails(response.data);
-      getDriver(response.data.id);
+      const data = response.data as CarDetails;
+      setCarDetails(data);
+
+      if (data?.id) {
+        getDriver(data.id);
+      }
     } catch (error) {
-      console.error("Error fetching car details:", error);
+      alert(`Error fetching car details:, ${error}`);
     }
   };
 
+  const getDriver = async (id: number) => {
+    try {
+      const response = await api.get(`/driver/by_car_details/${id}`);
+      setDriver(response.data || null);
+    } catch (error) {
+      console.log(`failed to get the driver: ${error}`);
+    }
+  };
+  
+  const getCarsIssues = async (id: number) => {
+    try {
+      const response = await api.get(`/reported_issue/by_car/${id}`);
+      setIssues(response.data || []);
+    } catch (error) {
+      alert(`Error fetching car issues:", ${error}`);
+      setIssues([]);
+    }
+  };
+
+  const getIssuesStats = (data: Issue[]) => {
+    const total_issues = data.length || 0;
+    const pending_issues = data.filter((issue) => !issue.service).length || 0;
+    const closed_issues = data.filter((issue) => issue.service).length || 0;
+
+    setIssuesStats({ total_issues, pending_issues, closed_issues });
+  };
+
   useEffect(() => {
+    if (!carId) return;
+
     getCarDetails(carId);
+    getCarsIssues(carId);
   }, [carId]);
 
-  const {
-    subContainer,
-    avatarAndInfo1,
-    carAvatar,
-    carInfo1,
-    info1TextContainer,
-    info1Title,
-    info1Information,
-    sectionContainer,
-    sectionTitleContainer,
-    sectionTitleContainerText,
-    sectionItems,
-    sectionItem,
-    sectionItemTitle,
-    sectionItemTitleText,
-    sectionItemContent,
-    sectionItemContentText,
-    carDetailsSection,
-    carDetailsSectionItems,
-    carDetailsSectionItem,
-    carDetailsSectionItemTitle,
-    carDetailsSectionItemTitleText,
-    carDetailsSectionTitle,
-    carDetailsSectionTitleText,
-    carDetailsSectionItemContent,
-    carDetailsSectionItemContentText,
-  } = styles;
+  useEffect(() => {
+    getIssuesStats(issues);
+  }, [issues]);
+
+  const issueChartData = useMemo(
+    () => [
+      {
+        value: issuesStats.total_issues || 0,
+        label: "Total",
+        color: "#2B3856",
+      },
+      {
+        value: issuesStats.pending_issues || 0,
+        label: "Pending",
+        color: "#64748b",
+      },
+      {
+        value: issuesStats.closed_issues || 0,
+        label: "Closed",
+        color: "#22c55e",
+      },
+    ],
+    [issuesStats],
+  );
+
+  const cofDaysUsed =
+    Number(carDetails?.cof_duration || 0) -
+    Number(carDetails?.cof_days_remaining || 0);
+
+  const insuranceDaysUsed =
+    Number(carDetails?.insurance_duration || 0) -
+    Number(carDetails?.insurance_days_remaining || 0);
+
+  const cofDaysLeftPieChart = [
+    {
+      value: Number(carDetails?.cof_duration || 0),
+      color: "#e2e8f0",
+      label: "Remaining",
+    },
+    { value: cofDaysUsed || 0, color: "#2B3856", label: "Used" },
+  ];
+
+  const insuranceDaysLeftPieChart = [
+    {
+      value: Number(carDetails?.insurance_duration || 0),
+      color: "#e2e8f0",
+      label: "Remaining",
+    },
+    { value: insuranceDaysUsed || 0, color: "#2B3856", label: "Used" },
+  ];
 
   const gotoCarDetailsForm = () => {
     router.push({
@@ -174,495 +270,795 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
     });
   };
 
+  const renderIssueRow = ({ item }: { item: Issue }) => {
+    const getPriorityStyle = (score?: number) => {
+      if (score === 3) return { backgroundColor: "#7c3aed" };
+      if (score === 2) return { backgroundColor: "#f59e0b" };
+      if (score === 1) return { backgroundColor: "#ef4444" };
+      return { backgroundColor: "#64748b" };
+    };
+
+    return (
+      <View style={styles.itemRow}>
+        <Text style={[styles.itemCell, styles.dateCell]}>
+          {item.created_at?.split("T")[0] || "N/A"}
+        </Text>
+
+        <Text style={[styles.itemCell, styles.issueCell]}>
+          {item.issue || "N/A"}
+        </Text>
+
+        <Text style={[styles.itemCell, styles.descriptionCell]}>
+          {item.description || "N/A"}
+        </Text>
+
+        <Text
+          style={[
+            styles.itemCell,
+            styles.scoreCell,
+            styles.priorityCell,
+            getPriorityStyle(item.score),
+          ]}
+        >
+          {item.score ?? 0}
+        </Text>
+
+        <Text style={[styles.itemCell, styles.statusCell]}>
+          {item.service ? "Closed" : "Pending"}
+        </Text>
+      </View>
+    );
+  };
+
   return (
-    <View style={subContainer}>
-      <View style={avatarAndInfo1}>
-        <View style={carAvatar}>
-          <Image
-            source={require("C:/Users/DELL/AEVehicleTrackingUI/src/assets/toyotaHilux.jpeg")}
-            resizeMode="stretch"
-            style={{ width: "98%", height: "100%", borderRadius: 10 }}
-          />
-        </View>
-        <View style={carInfo1}>
-          <Pressable onPress={gotoCarDetailsForm} style={info1TextContainer}>
-            <Text style={info1Title}>Reg No</Text>
-            <Text style={info1Information}>
-              : {carDetails?.registration_number}
-            </Text>
-          </Pressable>
-          <Pressable onPress={gotoCarDetailsForm} style={info1TextContainer}>
-            <Text style={info1Title}>Project</Text>
-            <Text style={info1Information}>: {carDetails?.project?.name}</Text>
-          </Pressable>
-          <Pressable onPress={gotoCarDetailsForm} style={info1TextContainer}>
-            <Text style={info1Title}>Driver</Text>
-            <Text style={info1Information}>
-              : {carDetails?.driver?.user?.user_name}
-            </Text>
-          </Pressable>
-          <View style={sectionContainer}>
-            <View style={sectionTitleContainer}>
-              <Text style={sectionTitleContainerText}>Mileage</Text>
+    <ScrollView
+      style={styles.subContainer}
+      contentContainerStyle={styles.contentContainer}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={[styles.layout, isCompact && styles.layoutCompact]}>
+        <View style={styles.leftPanel}>
+          <View style={styles.imageCard}>
+            <View style={styles.imageWrap}>
+              <Image
+                source={require("C:/Users/DELL/AEVehicleTrackingUI/src/assets/toyotaHilux.jpeg")}
+                resizeMode="cover"
+                style={styles.image}
+              />
             </View>
-            <View style={sectionItems}>
-              <Pressable onPress={gotoCarDetailsForm} style={sectionItem}>
-                <View style={sectionItemContent}>
-                  <Text style={sectionItemContentText}>
-                    {carDetails?.current_mileage}
-                  </Text>
-                </View>
-                <View style={sectionItemTitle}>
-                  <Text style={sectionItemTitleText}>Current</Text>
-                </View>
-              </Pressable>
-              <Pressable onPress={gotoCarDetailsForm} style={sectionItem}>
-                <View style={sectionItemContent}>
-                  <Text style={sectionItemContentText}>
-                    {" "}
-                    {Number(carDetails?.current_mileage) -
-                      Number(carDetails?.mileage_since_last_service)}
-                  </Text>
-                </View>
-                <View style={sectionItemTitle}>
-                  <Text style={sectionItemTitleText}>Recent Service</Text>
-                </View>
-              </Pressable>
-              <Pressable onPress={gotoCarDetailsForm} style={sectionItem}>
-                <View style={sectionItemContent}>
-                  <Text style={sectionItemContentText}>
-                    {carDetails?.mileage_since_last_service}
-                  </Text>
-                </View>
-                <View style={sectionItemTitle}>
-                  <Text style={sectionItemTitleText}>Since Recent Service</Text>
-                </View>
-              </Pressable>
-            </View>
-          </View>
-          <View style={sectionContainer}>
-            <View style={sectionTitleContainer}>
-              <Text style={sectionTitleContainerText}>
-                COF & Isurance Exp dates
-              </Text>
-            </View>
-            <View style={sectionItems}>
-              <Pressable onPress={gotoCarDetailsForm} style={sectionItem}>
-                <View style={sectionItemContent}>
-                  <Text style={sectionItemContentText}>
-                    {" "}
-                    {carDetails?.cof_days_remaining}
-                  </Text>
-                </View>
-                <View style={sectionItemTitle}>
-                  <Text style={sectionItemTitleText}>COF Days Remaining</Text>
-                </View>
-              </Pressable>
-              <Pressable onPress={gotoCarDetailsForm} style={sectionItem}>
-                <View style={sectionItemContent}>
-                  <Text style={sectionItemContentText}>
-                    {" "}
-                    {carDetails?.insurance_days_remaining}
-                  </Text>
-                </View>
-                <View style={sectionItemTitle}>
-                  <Text style={sectionItemTitleText}>
-                    Insurance Days Remaining
-                  </Text>
-                </View>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </View>
 
-      <View style={carDetailsSection}>
-        <View style={carDetailsSectionTitle}>
-          <Text style={carDetailsSectionTitleText}>Car Details</Text>
-        </View>
-        <View style={carDetailsSectionItems}>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Brand</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car.brand_name}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Model Name</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car.model_name}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Model Code</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car.model_code}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Model Year</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car?.year_of_make?.split("T")[0]}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Chassis Number</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car?.chassis_number}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </View>
+            <View style={styles.imageControls}>
+              <Pressable style={styles.controlButton}>
+                <Feather name="chevron-left" size={18} color="#0f172a" />
+              </Pressable>
 
-      <View style={carDetailsSection}>
-        <View style={carDetailsSectionTitle}>
-          <Text style={carDetailsSectionTitleText}>Car Details</Text>
+              <View style={styles.imageCounter}>
+                <Text style={styles.imageCounterText}>1 / 5</Text>
+              </View>
+
+              <Pressable style={styles.controlButton}>
+                <Feather name="chevron-right" size={18} color="#0f172a" />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.infoCard}>
+            <Text style={styles.cardTitle}>Vehicle Snapshot</Text>
+
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Reg No</Text>
+              <Text style={styles.infoValue}>
+                {carDetails?.registration_number || "N/A"}
+              </Text>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Project</Text>
+              <Text style={styles.infoValue}>
+                {carDetails?.project?.name || "N/A"}
+              </Text>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Driver</Text>
+              <Text style={styles.infoValue}>
+                {carDetails?.driver?.driver?.user?.user_name ||
+                  driver?.driver?.user?.user_name ||
+                  "N/A"}
+              </Text>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Status</Text>
+              <Text style={styles.infoValue}>
+                {carDetails?.status ? "Active" : "Inactive"}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.primaryButton}
+              onPress={gotoCarDetailsForm}
+            >
+              <Feather name="edit-2" size={14} color="#ffffff" />
+              <Text style={styles.primaryButtonText}>Edit Details</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.metricGrid}>
+            <View style={styles.metricCard}>
+              <View style={styles.metricHeader}>
+                <Text style={styles.metricTitle}>COF</Text>
+                <Text style={styles.metricMeta}>
+                  {carDetails?.cof_duration || 0} days
+                </Text>
+              </View>
+
+              <View style={styles.metricBody}>
+                <View style={styles.metricValueWrap}>
+                  <Text style={styles.metricValue}>
+                    {carDetails?.cof_duration || 0}
+                  </Text>
+                  <Text style={styles.metricDelta}>-{cofDaysUsed || 0}</Text>
+                </View>
+
+                <PieChart
+                  donut
+                  data={cofDaysLeftPieChart}
+                  radius={30}
+                  innerRadius={18}
+                  innerCircleColor="#f8fafc"
+                  innerCircleBorderWidth={1}
+                  innerCircleBorderColor="#dfe7f2"
+                />
+              </View>
+            </View>
+
+            <View style={styles.metricCard}>
+              <View style={styles.metricHeader}>
+                <Text style={styles.metricTitle}>Insurance</Text>
+                <Text style={styles.metricMeta}>
+                  {carDetails?.insurance_duration || 0} days
+                </Text>
+              </View>
+
+              <View style={styles.metricBody}>
+                <View style={styles.metricValueWrap}>
+                  <Text style={styles.metricValue}>
+                    {carDetails?.insurance_duration || 0}
+                  </Text>
+                  <Text style={styles.metricDelta}>
+                    -{insuranceDaysUsed || 0}
+                  </Text>
+                </View>
+
+                <PieChart
+                  donut
+                  data={insuranceDaysLeftPieChart}
+                  radius={30}
+                  innerRadius={18}
+                  innerCircleColor="#f8fafc"
+                  innerCircleBorderWidth={1}
+                  innerCircleBorderColor="#dfe7f2"
+                />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.mileageCard}>
+            <Text style={styles.cardTitle}>Mileage</Text>
+
+            <View style={styles.mileageGrid}>
+              <View style={styles.mileageItem}>
+                <Text style={styles.mileageValue}>
+                  {carDetails?.current_mileage || 0}{" "}
+                  {carDetails?.mileage_unit || ""}
+                </Text>
+                <Text style={styles.mileageLabel}>Current mileage</Text>
+              </View>
+
+              <View style={styles.mileageItem}>
+                <Text style={styles.mileageValue}>
+                  {carDetails?.mileage_since_last_service || 0}{" "}
+                  {carDetails?.mileage_unit || ""}
+                </Text>
+                <Text style={styles.mileageLabel}>Since last service</Text>
+              </View>
+
+              <View style={styles.mileageItem}>
+                <Text style={styles.mileageValue}>
+                  {carDetails?.service_interval || 0}{" "}
+                  {carDetails?.mileage_unit || ""}
+                </Text>
+                <Text style={styles.mileageLabel}>Service interval</Text>
+              </View>
+            </View>
+          </View>
         </View>
-        <View style={carDetailsSectionItems}>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Engine Version</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car?.engine_version}
-              </Text>
+
+        <View style={styles.rightPanel}>
+          <View style={styles.detailsCard}>
+            <Text style={styles.cardTitle}>Car Details</Text>
+
+            <View style={styles.detailsGrid}>
+              <View style={styles.detailsColumn}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Brand</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.brand_name || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Model</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.model_name || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Year</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.year_of_make?.split("T")[0] || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Chassis</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.chassis_number || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Engine</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.engine_version || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Engine No.</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.engine_number || "N/A"}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.detailsColumn}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Fuel</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.fuel_type || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Transmission</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.transmission || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Drive</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.drive_system || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Seats</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.seats || "N/A"}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Engine Size</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.engine_size || "N/A"}{" "}
+                    {carDetails?.car?.weight_unit || ""}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Carry Cap.</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.carrying_capacity || "N/A"}{" "}
+                    {carDetails?.car?.weight_unit || ""}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Tow Cap.</Text>
+                  <Text style={styles.detailValue}>
+                    {carDetails?.car?.towing_capacity || "N/A"}{" "}
+                    {carDetails?.car?.weight_unit || ""}
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Engine Number</Text>
+
+          <View style={styles.issuesCard}>
+            <Text style={styles.cardTitle}>Reported Issues</Text>
+
+            <View style={styles.chartWrap}>
+              <View style={styles.legend}>
+                <View style={styles.legendItem}>
+                  <View
+                    style={[styles.legendColor, { backgroundColor: "#2B3856" }]}
+                  />
+                  <Text style={styles.legendText}>Total</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View
+                    style={[styles.legendColor, { backgroundColor: "#64748b" }]}
+                  />
+                  <Text style={styles.legendText}>Pending</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View
+                    style={[styles.legendColor, { backgroundColor: "#22c55e" }]}
+                  />
+                  <Text style={styles.legendText}>Closed</Text>
+                </View>
+              </View>
+
+              <PieChart
+                data={issueChartData}
+                radius={62}
+                innerRadius={30}
+                donut
+                innerCircleColor="#f8fafc"
+                innerCircleBorderWidth={1}
+                innerCircleBorderColor="#dfe7f2"
+              />
             </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car?.engine_number}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Engine Size</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car?.engine_size}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Transmission</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car?.transmission}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Drive System</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car.drive_system}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsSectionItem}>
-            <View style={carDetailsSectionItemTitle}>
-              <Text style={carDetailsSectionItemTitleText}>Fuel Type</Text>
-            </View>
-            <View style={carDetailsSectionItemContent}>
-              <Text style={carDetailsSectionItemContentText}>
-                : {carDetails?.car.fuel_type}
-              </Text>
+
+            <View style={styles.table}>
+              <View style={styles.headerRow}>
+                <Text style={[styles.headerCell, styles.dateCell]}>Date</Text>
+                <Text style={[styles.headerCell, styles.issueCell]}>Issue</Text>
+                <Text style={[styles.headerCell, styles.descriptionCell]}>
+                  Description
+                </Text>
+                <Text style={[styles.headerCell, styles.scoreCell]}>Score</Text>
+                <Text style={[styles.headerCell, styles.statusCell]}>
+                  Status
+                </Text>
+              </View>
+
+              <FlatList
+                data={issues}
+                renderItem={renderIssueRow}
+                keyExtractor={(item, index) =>
+                  item.id?.toString() || index.toString()
+                }
+                scrollEnabled={false}
+                nestedScrollEnabled
+              />
             </View>
           </View>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   subContainer: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    flexWrap: "wrap",
-    position: "relative",
-    columnGap: 20,
-    width: screenWidth,
-    height: "50%",
-    marginHorizontal: 5,
-    padding: 10,
-    borderRadius: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    width: screenWidth * 0.9,
+    // backgroundColor: "#f4f7fb",
   },
 
-  carAvatarAndInfo: {
-    flexGrow: 0,
-    flexShrink: 0.3,
-    flexBasis: "40%",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    justifyContent: "space-around",
-    position: "relative",
-    height: "100%",
-    backgroundColor: "white",
-    borderWidth: 0,
-    borderColor: "gray",
-    borderRadius: 10,
+  contentContainer: {
+    padding: 16,
+    paddingBottom: 32,
   },
 
-  avatarAndInfo1: {
+  layout: {
+    flexDirection: "row",
+    gap: 16,
+    alignItems: "flex-start",
+  },
+
+  layoutCompact: {
     flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "space-around",
-    position: "relative",
-    width: "35%",
-    height: "100%",
-    backgroundColor: "white",
-    paddingVertical: 7,
-    paddingHorizontal: 3,
-    borderRadius: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
 
-  carAvatar: {
-    flex: 0.4,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "98%",
-    // backgroundColor: "pink",
+  leftPanel: {
+    flex: 1,
+    gap: 16,
+    minWidth: 320,
   },
 
-  carInfo1: {
-    flex: 0.58,
-    flexDirection: "column",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    width: "98%",
-    rowGap: 2,
-    // backgroundColor: "gray",
-    borderRadius: 10,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
+  rightPanel: {
+    flex: 1.4,
+    gap: 16,
+    minWidth: 320,
   },
 
-  info1TextContainer: {
-    flex: 0.15,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "100%",
-    // backgroundColor: "green",
-  },
-  info1Title: {
-    width: "20%",
-    color: "#2B3856",
-    fontSize: 15,
-    fontFamily: "Times New Roman",
-    fontWeight: 500,
-  },
-  info1Information: {
-    width: "70%",
-    color: "black",
-    fontSize: 13,
-  },
-
-  sectionContainer: {
-    flex: 0.4,
-    flexDirection: "column",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    width: "100%",
-    // backgroundColor: "blue",
-  },
-  sectionTitleContainer: {
-    flex: 0.3,
-    width: "100%",
-    // backgroundColor: "cyan",
-  },
-  sectionTitleContainerText: {
-    color: "#2B3856",
-    fontSize: 15,
-    fontFamily: "Times New Roman",
-    fontWeight: "500",
-  },
-  sectionItems: {
-    flex: 0.8,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    columnGap: 2,
-    width: "100%",
-    // backgroundColor: "purple",
-    margin: 2,
-  },
-  sectionItem: {
-    minWidth: "33%",
-    maxWidth: "auto",
-    height: "100%",
-    padding: 1,
-    borderRadius: 15,
+  imageCard: {
+    backgroundColor: "#f8f9fa",
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#E4E6EB",
-    // backgroundColor: "pink",
-  },
-  sectionItemTitle: {
-    flex: 0.4,
-    alignItems: "flex-start",
-    justifyContent: "center",
-    width: "100%",
-    backgroundColor: "#E4E6EB",
-    borderRadius: 15,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-  },
-  sectionItemTitleText: {
-    // color: "white",
-    fontSize: 12,
-    fontFamily: "Times New Roman",
-    marginLeft: 10,
+    borderColor: "#edf2f7",
+    padding: 12,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
-  sectionItemContent: {
-    flex: 0.7,
-    alignItems: "flex-end",
-    justifyContent: "flex-end",
+  imageWrap: {
     width: "100%",
-    // backgroundColor: "yellow",
-    textAlign: "justify",
-    textAlignVertical: "bottom",
-  },
-  sectionItemContentText: {
-    width: "100%",
-    height: "auto",
-    fontSize: 16,
-    color: "black",
-    marginLeft: 20,
-    // backgroundColor: "orange",
+    height: 230,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "#e2e8f0",
   },
 
-  carDetailsSection: {
-    flex: 0.5,
-    width: "30%",
-    minHeight: 250,
-    maxHeight: "auto",
+  image: {
+    width: "100%",
+    height: "100%",
+  },
+
+  imageControls: {
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#f8fafc",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+
+  controlButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
     backgroundColor: "#ffffff",
-    borderRadius: 15,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  carDetailsSectionTitle: {
-    flex: 0.3,
-    width: "100%",
-    height: 30,
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
-    backgroundColor: "#E4E6EB",
-    borderColor: "#E4E6EB",
     borderWidth: 1,
-    borderRadius: 10,
+    borderColor: "#e2e8f0",
   },
-  carDetailsSectionTitleText: {
-    color: "#2B3856",
-    fontSize: 17,
-    fontFamily: "Times New Roman",
-    fontWeight: "500",
-    marginLeft: 5,
+
+  imageCounter: {
+    flex: 1,
+    alignItems: "center",
   },
-  carDetailsSectionItems: {
-    flex: 0.7,
-    flexDirection: "column",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    width: "100%",
-    rowGap: 5,
+
+  imageCounterText: {
+    color: "#334155",
+    fontSize: 12,
+    fontWeight: "600",
   },
-  carDetailsSectionItem: {
+
+  infoCard: {
+    backgroundColor: "#f8f9fa",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#edf2f7",
+    padding: 14,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+
+  cardTitle: {
+    color: "#14213d",
+    fontSize: 18,
+    fontWeight: "700",
+    marginBottom: 12,
+  },
+
+  infoRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start",
-    columnGap: 2,
-    width: "100%",
-    height: 25,
-    // backgroundColor: "#E4E6EB",
-    borderRadius: 15,
+    justifyContent: "space-between",
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f1f5f9",
   },
-  carDetailsSectionItemTitle: {
-    minWidth: "30%",
-    maxWidth: "50%",
-    height: "100%",
-    alignItems: "flex-start",
-    justifyContent: "center",
-    // backgroundColor: "blue",
-    borderRadius: 15,
-    borderTopRightRadius: 0,
-    borderBottomRightRadius: 0,
+
+  infoLabel: {
+    color: "#64748b",
+    fontSize: 12,
+    fontWeight: "600",
   },
-  carDetailsSectionItemTitleText: {
-    color: "#2B3856",
+
+  infoValue: {
+    flex: 1,
+    color: "#0f172a",
     fontSize: 13,
-    fontWeight: "500",
-    fontFamily: "Times New Roman",
-    marginLeft: 10,
+    fontWeight: "600",
+    textAlign: "right",
   },
-  carDetailsSectionItemContent: {
-    minWidth: "50%",
-    maxWidth: "70%",
-    height: "100%",
-    alignItems: "flex-start",
+
+  primaryButton: {
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
-    // backgroundColor: "blue",
-    borderRadius: 15,
-    borderTopRightRadius: 0,
-    borderBottomRightRadius: 0,
+    gap: 6,
+    backgroundColor: "#0f172a",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
-  carDetailsSectionItemContentText: {
-    width: "100%",
-    height: "auto",
-    fontSize: 13,
+
+  primaryButtonText: {
+    color: "#ffffff",
+    fontSize: 12.5,
+    fontWeight: "700",
+  },
+
+  metricGrid: {
+    flexDirection: "row",
+    gap: 12,
+  },
+
+  metricCard: {
+    flex: 1,
+    backgroundColor: "#f8f9fa",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#edf2f7",
+    padding: 12,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+
+  metricHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+
+  metricTitle: {
+    color: "#14213d",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+
+  metricMeta: {
+    color: "#64748b",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+
+  metricBody: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  metricValueWrap: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
+
+  metricValue: {
+    color: "#0f172a",
+    fontSize: 26,
+    fontWeight: "700",
+  },
+
+  metricDelta: {
+    color: "#ef4444",
+    fontSize: 12,
+    fontWeight: "600",
+    marginTop: 4,
+  },
+
+  mileageCard: {
+    backgroundColor: "#f8f9fa",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#edf2f7",
+    padding: 14,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+
+  mileageGrid: {
+    flexDirection: "row",
+    gap: 12,
+  },
+
+  mileageItem: {
+    flex: 1,
+    backgroundColor: "#f8fafc",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+  },
+
+  mileageValue: {
+    color: "#0f172a",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+
+  mileageLabel: {
+    color: "#64748b",
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 4,
+  },
+
+  detailsCard: {
+    backgroundColor: "#f8f9fa",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#edf2f7",
+    padding: 14,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+
+  detailsGrid: {
+    flexDirection: "row",
+    gap: 12,
+  },
+
+  detailsColumn: {
+    flex: 1,
+    gap: 8,
+  },
+
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#f8fafc",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+
+  detailLabel: {
+    color: "#64748b",
+    fontSize: 12,
+    fontWeight: "600",
+    flex: 1,
+  },
+
+  detailValue: {
+    color: "#0f172a",
+    fontSize: 12.5,
+    fontWeight: "600",
+    textAlign: "right",
+    flex: 1.2,
+  },
+
+  issuesCard: {
+    backgroundColor: "#f8f9fa",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#edf2f7",
+    padding: 14,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+
+  chartWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#f8fafc",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    padding: 12,
+    marginBottom: 12,
+  },
+
+  legend: {
+    flex: 1,
+    gap: 8,
+  },
+
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  legendColor: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+
+  legendText: {
+    color: "#475569",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  table: {
+    backgroundColor: "#f8fafc",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    overflow: "hidden",
+  },
+
+  headerRow: {
+    flexDirection: "row",
+    backgroundColor: "#f1f5f9",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+  },
+
+  headerCell: {
+    color: "#334155",
+    fontSize: 12.5,
+    fontWeight: "700",
+  },
+
+  dateCell: {
+    flex: 0.9,
+  },
+
+  issueCell: {
+    flex: 1.8,
+  },
+
+  descriptionCell: {
+    flex: 1.8,
+  },
+
+  scoreCell: {
+    flex: 0.7,
+  },
+
+  statusCell: {
+    flex: 0.9,
+    textAlign: "right",
+  },
+
+  itemRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#edf2f7",
+    backgroundColor: "#ffffff",
+  },
+
+  itemCell: {
+    color: "#475569",
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+
+  priorityCell: {
+    color: "#ffffff",
+    fontWeight: "700",
+    textAlign: "center",
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+    borderRadius: 8,
+    overflow: "hidden",
   },
 });
+
 export default CarDetailsScreen;

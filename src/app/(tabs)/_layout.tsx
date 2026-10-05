@@ -1,6 +1,5 @@
 import { Feather } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import React from "react";
 
 export default function TabLayout() {
   const iconStyle = { iconeSize: 18, unfocused: "#2B3856", focused: "gray" };
@@ -13,7 +12,7 @@ export default function TabLayout() {
         tabBarAllowFontScaling: true,
         tabBarStyle: {
           alignItems: "center",
-          backgroundColor: "#E4E6EB",
+          backgroundColor: "#f8f9fa",
           borderTopColor: "#e4e6eb",
           borderTopWidth: 0,
           height: 40,
@@ -46,6 +45,24 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => (
             <Feather
               name={"truck"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="(services)"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"clipboard"}
               size={iconStyle.iconeSize}
               color={focused ? iconStyle.focused : iconStyle.unfocused}
             />
@@ -136,6 +153,24 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => (
             <Feather
               name={"battery"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="manageUsers"
+        options={{
+          title: "",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"book"}
               size={iconStyle.iconeSize}
               color={focused ? iconStyle.focused : iconStyle.unfocused}
             />

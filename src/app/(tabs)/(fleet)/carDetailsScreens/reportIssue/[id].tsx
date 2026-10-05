@@ -1,5 +1,5 @@
 import OpenDrawerButton from "@/src/components/customDrawers/drawerButton";
-import ReportIssueScreen from "@/src/components/reportCarIssue";
+import CarIssueForm from "@/src/components/reportCarIssue";
 import { useLocalSearchParams } from "expo-router";
 import { Dimensions, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -16,7 +16,7 @@ const ReportIssue = () => {
   return (
     <SafeAreaProvider style={mainContainer}>
       <OpenDrawerButton title="Add Issue" />
-      <ReportIssueScreen ID={Number(id)} Purpose="create" />
+      <CarIssueForm Id={Number(id)} Purpose="create" />
     </SafeAreaProvider>
   );
 };
@@ -28,8 +28,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-around",
     // rowGap: 30,
-    // backgroundColor: "#E4E6EB",
-    backgroundColor: "#f8f9fa",
+    backgroundColor: "#E4E6EB",
+    // backgroundColor: "#f8f9fa",
   },
 
   screenTitleContainer: {

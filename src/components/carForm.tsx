@@ -2,17 +2,17 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import api from "./api";
 import DropDownList from "./dropDownList";
+import { FormTextInput as TextInput } from "./formTextInput";
 
 type Car = {
   brand_name?: string;
@@ -35,7 +35,7 @@ type Car = {
   created_at?: string;
 };
 
-const CreateCarForm = () => {
+const CreateCarForm = ({ Id, Purpose }: { Id?: number; Purpose?: string }) => {
   const [carData, setCarData] = useState<Car>({
     brand_name: "",
     model_name: "",
@@ -79,6 +79,12 @@ const CreateCarForm = () => {
   const router = useRouter();
 
   const [date, setDate] = useState(new Date());
+  const [activeField, setActiveField] = useState<string | null>(null);
+
+  const getInputStyle = (fieldName: string) => [
+    textInput,
+    activeField === fieldName ? textInputFocused : undefined,
+  ];
 
   const handleOnchange = (name: string, value: string) => {
     setCarData((prev) => ({ ...prev, [name]: value }));
@@ -100,15 +106,19 @@ const CreateCarForm = () => {
         weight_unit: "kg",
       };
 
-      console.log("Submitting Car Data:", Data);
+      alert("Submitting Car Data: " + JSON.stringify(Data));
+      if (Purpose == "create") {
+        const response = await api.post("/cars/", Data);
 
-      const response = await api.post("/cars/", Data);
-      console.log("Car added successfully:", response.data);
-      Alert.alert("Car Added Successfully");
-      router.push({
-        pathname: "/(tabs)/(fleet)/carDetailsScreens/createCarDetails/[id]",
-        params: { id: response.data.id },
-      });
+        alert("Car Added Successfully");
+        router.push({
+          pathname: "/(tabs)/(fleet)/carDetailsScreens/createCarDetails/[id]",
+          params: { id: response.data.id },
+        });
+      } else if (Purpose == "edit" && Id) {
+        const response = await api.patch(`/cars/${Id}/`, Data);
+        alert("Car Updated Successfully");
+      }
     } catch (error) {
       console.error("Error adding car:", error);
       Alert.alert("Failed to add car. Please try again.");
@@ -144,6 +154,7 @@ const CreateCarForm = () => {
     fieldContainer,
     lastFiledContainer,
     textInput,
+    textInputFocused,
     fieldText,
     formButton,
   } = styles;
@@ -158,28 +169,34 @@ const CreateCarForm = () => {
         <View style={fieldContainer}>
           <Text style={fieldText}>Brand Name</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("brand_name")}
             value={carData.brand_name}
             onChangeText={(text) => handleOnchange("brand_name", text)}
             placeholder="brand name"
+            onFocus={() => setActiveField("brand_name")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
           <Text style={fieldText}>Model Name</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("model_name")}
             value={carData.model_name}
             onChangeText={(text) => handleOnchange("model_name", text)}
             placeholder="model name"
+            onFocus={() => setActiveField("model_name")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
           <Text style={fieldText}>Model Code</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("model_code")}
             value={carData.model_code}
             onChangeText={(text) => handleOnchange("model_code", text)}
             placeholder="model code"
+            onFocus={() => setActiveField("model_code")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
@@ -187,12 +204,15 @@ const CreateCarForm = () => {
 
           {Platform.OS === "web" ? (
             <input
-              style={textInput}
+              style={{
+                ...textInput,
+                ...(activeField === "year_of_make" ? textInputFocused : {}),
+              }}
               type="date"
-              value={date.toISOString().split("T")[0]}
-              onChange={(e) =>
-                handleDateOnchange("year_of_make", new Date(e.target.value))
-              }
+              value={carData.year_of_make || date.toISOString().split("T")[0]}
+              onChange={(e) => handleDateOnchange(e, new Date(e.target.value))}
+              onFocus={() => setActiveField("year_of_make")}
+              onBlur={() => setActiveField(null)}
             />
           ) : (
             <DateTimePicker
@@ -210,10 +230,12 @@ const CreateCarForm = () => {
         <View style={[fieldContainer, { width: "49%" }]}>
           <Text style={fieldText}>Chassis Number</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("chassis_number")}
             value={carData.chassis_number}
             onChangeText={(text) => handleOnchange("chassis_number", text)}
             placeholder="chassis number"
+            onFocus={() => setActiveField("chassis_number")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
       </View>
@@ -222,28 +244,34 @@ const CreateCarForm = () => {
         <View style={fieldContainer}>
           <Text style={fieldText}>Engine Version</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("engine_version")}
             value={carData?.engine_version?.toString()}
             onChangeText={(text) => handleOnchange("engine_version", text)}
             placeholder="engine version"
+            onFocus={() => setActiveField("engine_version")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
           <Text style={fieldText}>Engine Number</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("engine_number")}
             value={carData?.engine_number?.toString()}
             onChangeText={(text) => handleOnchange("engine_number", text)}
             placeholder="engine number"
+            onFocus={() => setActiveField("engine_number")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
           <Text style={fieldText}>Engine Size</Text>
           <TextInput
-            style={textInput}
+            style={getInputStyle("engine_size")}
             value={carData?.engine_size?.toString()}
             onChangeText={(text) => handleOnchange("engine_size", text)}
             placeholder="engine size"
+            onFocus={() => setActiveField("engine_size")}
+            onBlur={() => setActiveField(null)}
           />
         </View>
         <View style={fieldContainer}>
@@ -281,10 +309,12 @@ const CreateCarForm = () => {
       <View style={[fieldContainer, lastFiledContainer]}>
         <Text style={fieldText}>Color</Text>
         <TextInput
-          style={textInput}
+          style={getInputStyle("color")}
           value={carData.color}
           onChangeText={(text) => handleOnchange("color", text)}
           placeholder="Color"
+          onFocus={() => setActiveField("color")}
+          onBlur={() => setActiveField(null)}
         />
       </View>
       {/*<View style={[fieldContainer, lastFiledContainer]}>
@@ -384,10 +414,19 @@ const styles = StyleSheet.create({
     height: 30,
     color: "#3d474eff",
     fontSize: 13,
+    paddingHorizontal: 5,
     backgroundColor: "#f8f9fa",
     borderColor: "transparent",
     borderWidth: 1,
     borderRadius: 10,
+    outlineWidth: 0,
+  },
+
+  textInputFocused: {
+    borderColor: "#808080",
+    outlineColor: "#808080",
+    outlineStyle: "solid",
+    outlineWidth: 1,
   },
 
   formButton: {

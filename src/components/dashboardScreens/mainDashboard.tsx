@@ -1,253 +1,8 @@
-import { useEffect, useState } from "react";
-import {
-  Dimensions,
-  FlatList,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
-import { BarChart, PieChart } from "react-native-gifted-charts";
+﻿import { useEffect, useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { BarChart, LineChart, PieChart } from "react-native-gifted-charts";
 import { SafeAreaView } from "react-native-safe-area-context";
 import api from "../api";
-
-const dimensions = Dimensions.get("window");
-const screenWidth = dimensions.width;
-const screenHeight = dimensions.height;
-
-type CarDetails = {
-  year_of_purchase?: string;
-  registration_date?: string;
-  registration_number?: string;
-  document_control_number?: string;
-  car_type?: string;
-  car_category?: string;
-  mileage_unit?: string;
-  purchase_mileage?: number;
-  current_mileage?: number;
-  status?: boolean;
-  service_interval?: number;
-  project_id?: number;
-  car: {
-    brand_name?: string;
-    model_name?: string;
-    model_code?: string;
-    year_of_make?: string;
-    chassis_number?: string;
-    engine_version?: string;
-    engine_number?: string;
-    engine_size?: number;
-    transmission?: string;
-    drive_system?: string;
-    fuel_type?: string;
-    seats?: number;
-    color?: string;
-    weight_unit?: string;
-    carrying_capacity?: number;
-    towing_capacity?: number;
-    id?: number;
-    created_at?: string;
-  };
-  id?: number;
-  created_at?: string;
-};
-
-type ServiceSchedule = {
-  car_details_id?: number;
-  mileage?: number;
-  date?: string;
-  location?: string;
-  car_details: CarDetails;
-  status: boolean;
-  breakdown: {
-    service_schedule_id?: number;
-    status?: boolean;
-    breakdown_from?: string;
-    breakdown_to?: string;
-    car_details: {
-      year_of_purchase?: string;
-      registration_date?: string;
-      registration_number?: string;
-      document_control_number?: string;
-      car_type?: string;
-      car_category?: string;
-      mileage_unit?: string;
-      purchase_mileage?: number;
-      current_mileage?: number;
-      status?: boolean;
-      service_interval?: number;
-      project_id?: number;
-      car: {
-        brand_name?: string;
-        model_name?: string;
-        model_code?: string;
-        year_of_make?: string;
-        chassis_number?: string;
-        engine_version?: string;
-        engine_number?: string;
-        engine_size?: number;
-        transmission?: string;
-        drive_system?: string;
-        fuel_type?: string;
-        seats?: number;
-        color?: string;
-        weight_unit?: string;
-        carrying_capacity?: number;
-        towing_capacity?: number;
-        id?: number;
-        created_at?: string;
-      };
-      id: 0;
-      created_at: "2026-03-25T09:40:31.277Z";
-    };
-    issues: [
-      {
-        car_details_id: 0;
-        issue: "string";
-        description: "string";
-        diagnosis: "string";
-        solution: "string";
-        score: 0;
-        breakdown_id: 0;
-        id: 0;
-        created_at: "2026-03-25T09:40:31.278Z";
-      },
-    ];
-    id: 0;
-    created_at: "2026-03-25T09:40:31.278Z";
-  };
-  service: {
-    provider_id?: number;
-    car_details_id?: number;
-    mileage_unit?: string;
-    mileage_on_delivery?: number;
-    mileage_on_pickup?: number;
-    total_cost?: number;
-    start_date?: string;
-    finish_date?: string;
-    provider: {
-      provider_type?: string;
-      name?: string;
-      email?: string;
-      contact1?: string;
-      contact2?: string;
-      notes?: string;
-      id?: number;
-      created_at?: string;
-    };
-    car_details: {
-      year_of_purchase?: string;
-      registration_date?: string;
-      registration_number?: string;
-      document_control_number?: string;
-      car_type?: string;
-      car_category?: string;
-      mileage_unit?: string;
-      purchase_mileage?: number;
-      current_mileage?: number;
-      status?: boolean;
-      service_interval?: number;
-      project_id?: number;
-      car: {
-        brand_name?: string;
-        model_name?: string;
-        model_code?: string;
-        year_of_make?: string;
-        chassis_number?: string;
-        engine_version?: string;
-        engine_number?: string;
-        engine_size?: number;
-        transmission?: string;
-        drive_system?: string;
-        fuel_type?: string;
-        seats?: number;
-        color?: string;
-        weight_unit?: string;
-        carrying_capacity?: number;
-        towing_capacity?: number;
-        id?: number;
-        created_at?: string;
-      };
-      project: {
-        name?: string;
-        description?: string;
-        leader_id?: number;
-        status?: boolean;
-        start?: string;
-        end?: string;
-        leader: {
-          user_name?: string;
-          email?: string;
-          is_active?: boolean;
-          id?: number;
-          created_at?: string;
-        };
-        id?: number;
-        created_at?: string;
-        updated_at?: string;
-      };
-      driver: {
-        car_details_id?: number;
-        user_id?: number;
-        mileage_unit?: string;
-        mileage_first_used?: number;
-        mileage_last_used?: number;
-        last_used?: string;
-        id?: number;
-        user: {
-          user_name?: string;
-          email?: string;
-          is_active?: boolean;
-          id?: number;
-          created_at?: string;
-        };
-        created_at?: string;
-      };
-      issues_count?: number;
-      mileage_since_last_service?: number;
-      cof_days_remaining?: number;
-      insurance_days_remaining?: number;
-      id?: number;
-      created_at?: string;
-    };
-    id: 0;
-    created_at?: string;
-  };
-  id: number;
-  created_at?: string;
-};
-
-type Breakdown = {
-  service_schedule_id?: number;
-  status: true;
-  breakdown_from?: string;
-  breakdown_to?: string;
-  car_details: CarDetails;
-  issues: [
-    {
-      car_details_id?: number;
-      issue?: string;
-      description?: string;
-      diagnosis?: string;
-      solution?: string;
-      score?: number;
-      breakdown_id?: number;
-      id?: number;
-      created_at?: string;
-    },
-  ];
-  id?: number;
-  created_at?: string;
-  service_schedule: {
-    car_details_id?: number;
-    mileage?: number;
-    date?: string;
-    location?: string;
-    car_details: CarDetails;
-    status: boolean;
-    id?: number;
-    created_at?: string;
-  };
-};
 
 type FleetHealth = {
   cars_count?: number;
@@ -256,592 +11,1389 @@ type FleetHealth = {
   overdue_for_service?: number;
 };
 
-const MainDashboard = () => {
-  const [mainChartWidth, setMianChartWidth] = useState(0);
-  const [mainChartHeight, setMianChartHeight] = useState(0);
-  const [serviceSchedule, setServiceSchedule] = useState<ServiceSchedule[]>([]);
-  const [fleetCurrnetBreakdowns, setFleetCurrnetBreakdowns] = useState<
-    Breakdown[]
-  >([]);
-  const [fleetHealth, setFleetHealth] = useState<FleetHealth>();
-  const [operationalCars, setOperationalCars] = useState<number>(0);
+type ServiceCostPerProject = {
+  name?: string;
+  total_service_cost?: number;
+  total_service_count?: number;
+  id?: number;
+};
 
-  const getBreakdown = async () => {
-    try {
-      const response = await api.get(
-        `/car_breakdown/fleets_current_breakdowns`,
-      );
+type VehicleRunningCost = {
+  car_details_id?: number;
+  registration_number?: string;
+  project_name?: string;
+  spare_part_cost?: number;
+  service_labor_cost?: number;
+  other_costs_cost?: number;
+  tire_cost?: number;
+  battery_cost?: number;
+  total_cost?: number;
+};
 
-      setFleetCurrnetBreakdowns(response.data);
-    } catch (error) {
-      console.log(`error trying to get breakdown: ${error}`);
-    }
+type TireStats = {
+  total_tires?: number;
+  total_used_quantity?: number;
+  total_used_cost?: number;
+  total_current_quantity?: number;
+  total_current_cost?: number;
+  total_stock_percentage?: number;
+};
+
+type BatteryStats = {
+  total_batteries?: number;
+  total_used_quantity?: number;
+  total_used_cost?: number;
+  total_current_quantity?: number;
+  total_current_cost?: number;
+  total_stock_percentage?: number;
+};
+
+type SparePartStats = {
+  total_spare_parts?: number;
+  total_used_quantity?: number;
+  total_used_cost?: number;
+  total_current_quantity?: number;
+  total_current_cost?: number;
+  total_stock_percentage?: number;
+};
+
+type COFStats = {
+  active_cofs_count?: number;
+  expired_cofs_count?: number;
+  cofs_close_to_expiry_count?: number;
+  cofs_close_to_expiry?: number;
+};
+
+type InsuranceStats = {
+  active_insurances_count?: number;
+  expired_insurances_count?: number;
+  insurances_close_to_expiry_count?: number;
+  insurances_close_to_expiry?: number;
+};
+
+type DriverStats = {
+  drivers_count?: number;
+  assigned_drivers_count?: number;
+  expired_licences_count?: number;
+  active_licences_count?: number;
+  licences_close_to_expiry_count?: number;
+};
+
+type TireTransaction = {
+  id?: number;
+  notes?: string;
+  mounting_mileage?: number;
+  mileage_unit?: string;
+  created_at?: string;
+  car_details?: {
+    registration_number?: string;
+    current_mileage?: number;
+    mileage_unit?: string;
   };
+};
+
+type BatteryTransaction = {
+  id?: number;
+  notes?: string;
+  mounting_mileage?: number;
+  mileage_unit?: string;
+  created_at?: string;
+  car_details?: {
+    registration_number?: string;
+    current_mileage?: number;
+    mileage_unit?: string;
+  };
+};
+
+type ServiceDueItem = {
+  id?: number;
+  registration_number?: string;
+  project_name?: string;
+  current_mileage?: number;
+  last_service_mileage?: number;
+  mileage_after_last_service?: number;
+  next_service_mileage?: number;
+  service_type_id?: number;
+  service_type_name?: string;
+  priority?: string;
+  mileage_interval?: number;
+};
+
+type ScheduledServiceItem = {
+  id?: number;
+  mileage?: number;
+  date?: string;
+  location?: string;
+  car_details?: {
+    registration_number?: string;
+    current_mileage?: number;
+    project?: {
+      name?: string;
+    };
+  };
+  service_type?: {
+    name?: string;
+    priority?: string;
+  }[];
+};
+
+type CompletedServiceItem = {
+  id?: number;
+  total_cost?: number;
+  mileage_on_delivery?: number;
+  service_type?: {
+    name?: string;
+    priority?: string;
+  }[];
+  car_details?: {
+    registration_number?: string;
+    project?: {
+      name?: string;
+    };
+  };
+  mechanic?: {
+    user?: {
+      user_name?: string;
+    };
+  }[];
+};
+
+type SparePartStockLevel = {
+  name?: string;
+  part_number?: string;
+  current_quantity?: number;
+  total_cost?: number;
+  used_quantity?: number;
+  used_cost?: number;
+  stock_percentage?: number;
+};
+
+const safeNumber = (value: number | string | null | undefined) => {
+  const numeric = Number(value ?? 0);
+  return Number.isFinite(numeric) ? numeric : 0;
+};
+
+const formatCurrency = (value: number | string | null | undefined) =>
+  `MWK ${safeNumber(value).toLocaleString("en-US")}`;
+
+const getPriorityColor = (priority?: string) => {
+  const value = (priority ?? "").toLowerCase();
+  if (value === "p1") return { background: "#FDE68A", text: "#92400E" };
+  if (value === "p2") return { background: "#FBBF24", text: "#78350F" };
+  if (value === "p3") return { background: "#FCA5A5", text: "#7F1D1D" };
+  return { background: "#E2E8F0", text: "#334155" };
+};
+
+const countPriority = (values: (string | undefined)[], priority: string) =>
+  values.filter((value) => value?.toLowerCase() === priority.toLowerCase())
+    .length;
+
+const MainDashboard = () => {
+  const [fleetHealth, setFleetHealth] = useState<FleetHealth>({
+    cars_count: 0,
+    breakdown_count: 0,
+    close_to_service: 0,
+    overdue_for_service: 0,
+  });
+  const [serviceCostPerProject, setServiceCostPerProject] = useState<
+    ServiceCostPerProject[]
+  >([]);
+  const [vehicleRunningCost, setVehicleRunningCost] = useState<
+    VehicleRunningCost[]
+  >([]);
+  const [dueServices, setDueServices] = useState<ServiceDueItem[]>([]);
+  const [scheduledServices, setScheduledServices] = useState<
+    ScheduledServiceItem[]
+  >([]);
+  const [completedServices, setCompletedServices] = useState<
+    CompletedServiceItem[]
+  >([]);
+  const [tireStats, setTireStats] = useState<TireStats | null>(null);
+  const [tireTransactions, setTireTransactions] = useState<TireTransaction[]>(
+    [],
+  );
+  const [batteryStats, setBatteryStats] = useState<BatteryStats | null>(null);
+  const [batteryTransactions, setBatteryTransactions] = useState<
+    BatteryTransaction[]
+  >([]);
+  const [sparePartStats, setSparePartStats] = useState<SparePartStats | null>(
+    null,
+  );
+  const [sparePartStockLevels, setSparePartStockLevels] = useState<
+    SparePartStockLevel[]
+  >([]);
+  const [cofStats, setCofStats] = useState<COFStats>({
+    active_cofs_count: 0,
+    expired_cofs_count: 0,
+    cofs_close_to_expiry_count: 0,
+  });
+  const [insuranceStats, setInsuranceStats] = useState<InsuranceStats>({
+    active_insurances_count: 0,
+    expired_insurances_count: 0,
+    insurances_close_to_expiry_count: 0,
+  });
+  const [driverStats, setDriverStats] = useState<DriverStats>({
+    drivers_count: 0,
+    assigned_drivers_count: 0,
+    expired_licences_count: 0,
+    active_licences_count: 0,
+    licences_close_to_expiry_count: 0,
+  });
+  const [isProjectCostMode, setIsProjectCostMode] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
   const getFleetHealth = async () => {
     try {
       const response = await api.get("/statistics/fleet_health");
-      setFleetHealth(response.data);
+      setFleetHealth(response.data ?? {});
     } catch (error) {
-      console.log(`error trying to get breakdown: ${error}`);
+      console.log("Error fetching fleet health:", error);
+    }
+  };
+
+  const getServiceCostPerProject = async () => {
+    try {
+      const response = await api.get("/service/service_cost_per_project");
+      setServiceCostPerProject(
+        Array.isArray(response.data) ? response.data : [],
+      );
+    } catch (error) {
+      console.log("Error fetching service cost per project:", error);
+    }
+  };
+
+  const getVehicleRunningCost = async () => {
+    try {
+      const response = await api.get("/car_details/cost_per_vehicle");
+      setVehicleRunningCost(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.log("Error fetching vehicle cost summary:", error);
+    }
+  };
+
+  const getDueServices = async () => {
+    try {
+      const response = await api.get("/service/due_for_service/");
+      setDueServices(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.log("Error fetching due services:", error);
+    }
+  };
+
+  const getScheduledServices = async () => {
+    try {
+      const response = await api.get("/service_schedule/all_schedules");
+      setScheduledServices(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.log("Error fetching scheduled services:", error);
+    }
+  };
+
+  const getCompletedServices = async () => {
+    try {
+      const response = await api.get("/service/all_services_this_year");
+      setCompletedServices(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.log("Error fetching completed services:", error);
+    }
+  };
+
+  const getTireStats = async () => {
+    try {
+      const response = await api.get("/tires/tire_statistics");
+      setTireStats(response.data ?? null);
+    } catch (error) {
+      console.log("Error fetching tire stats:", error);
+    }
+  };
+
+  const getTireTransactions = async () => {
+    try {
+      const response = await api.get("/tire_transaction/all_transactions");
+      setTireTransactions(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.log("Error fetching tire transactions:", error);
+    }
+  };
+
+  const getBatteryStats = async () => {
+    try {
+      const response = await api.get("/batteries/battery_statistics");
+      setBatteryStats(response.data ?? null);
+    } catch (error) {
+      console.log("Error fetching battery stats:", error);
+    }
+  };
+
+  const getBatteryTransactions = async () => {
+    try {
+      const response = await api.get("/battery_transaction/all_transactions");
+      setBatteryTransactions(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.log("Error fetching battery transactions:", error);
+    }
+  };
+
+  const getSparePartStats = async () => {
+    try {
+      const response = await api.get("/spare_part/spare_part_inventory_total");
+      setSparePartStats(response.data ?? null);
+    } catch (error) {
+      console.log("Error fetching spare part stats:", error);
+    }
+  };
+
+  const getSpareParts = async () => {
+    try {
+      const response = await api.get(
+        "/spare_part/all_spare_parts_stock_levels",
+      );
+      setSparePartStockLevels(
+        Array.isArray(response.data) ? response.data : [],
+      );
+    } catch (error) {
+      console.log("Error fetching spare-part stock levels:", error);
+    }
+  };
+
+  const getCofStats = async () => {
+    try {
+      const response = await api.get("/statistics/cof_stats");
+      setCofStats(response.data ?? {});
+    } catch (error) {
+      console.log("Error fetching COF stats:", error);
+    }
+  };
+
+  const getInsuranceStats = async () => {
+    try {
+      const response = await api.get("/statistics/insurance_stats");
+      setInsuranceStats(response.data ?? {});
+    } catch (error) {
+      console.log("Error fetching insurance stats:", error);
+    }
+  };
+
+  const getDriverStats = async () => {
+    try {
+      const response = await api.get("/statistics/driver_stats");
+      setDriverStats(response.data ?? {});
+    } catch (error) {
+      console.log("Error fetching driver stats:", error);
     }
   };
 
   useEffect(() => {
-    getBreakdown();
-    getFleetHealth();
+    const fetchDashboardData = async () => {
+      setIsLoading(true);
+      await Promise.all([
+        getFleetHealth(),
+        getServiceCostPerProject(),
+        getVehicleRunningCost(),
+        getDueServices(),
+        getScheduledServices(),
+        getCompletedServices(),
+        getTireStats(),
+        getTireTransactions(),
+        getBatteryStats(),
+        getBatteryTransactions(),
+        getSparePartStats(),
+        getSpareParts(),
+        getCofStats(),
+        getInsuranceStats(),
+        getDriverStats(),
+      ]);
+      setIsLoading(false);
+    };
+
+    fetchDashboardData();
   }, []);
 
-  useEffect(() => {
-    if (fleetHealth) {
-      setOperationalCars(
-        (fleetHealth?.cars_count ?? 0) - (fleetHealth?.breakdown_count ?? 0),
-      );
-    }
-  }, [fleetHealth]);
+  const operationalCars =
+    (fleetHealth.cars_count ?? 0) - (fleetHealth.breakdown_count ?? 0);
 
-  const barData = [
-    { value: 250, label: "Howen" },
-    { value: 745, label: "Airtel" },
-    { value: 320, label: "P North" },
-    { value: 600, label: "P South" },
-    { value: 256, label: "Nokia" },
-    { value: 300, label: "Huwaei" },
-  ];
-
-  const operationalVsObBreakdownPie = [
-    { value: fleetHealth?.breakdown_count ?? 0, color: "white", label: "gray" },
-    { value: operationalCars ?? 0, color: "#2B3856", label: "gray" },
-  ];
-
-  const dueForServiceVsVehicleCount = [
+  const pieChartData = [
     {
-      value: fleetHealth?.overdue_for_service ?? 0,
-      color: "white",
-      label: "gray",
+      value: fleetHealth.breakdown_count ?? 0,
+      color: "#E2E8F0",
+      label: "Breakdown",
     },
-    { value: operationalCars ?? 0, color: "#2B3856", label: "gray" },
+    { value: operationalCars, color: "#2B3856", label: "Operational" },
   ];
 
-  const renderOnbreakdown = ({ item }: { item: Breakdown }) => {
-    return (
-      <View style={section2BodyRow}>
-        <Text style={section2BodyCell}>
-          {item.car_details?.registration_number}
-        </Text>
-        <Text style={section2BodyCell}>
-          {item.car_details?.car?.brand_name}
-        </Text>
-        <Text style={section2BodyCell}>{item?.issues.length}</Text>
-        <Text style={section2BodyCell}>
-          {item.service_schedule?.date?.split("T")[0]}
-        </Text>
-      </View>
-    );
+  const serviceChartData = useMemo(
+    () =>
+      serviceCostPerProject.slice(0, 6).map((item) => ({
+        value: isProjectCostMode
+          ? safeNumber(item.total_service_cost)
+          : safeNumber(item.total_service_count),
+        label: (item.name ?? "Project").slice(0, 8),
+      })),
+    [isProjectCostMode, serviceCostPerProject],
+  );
+
+  const topVehicleChartData = useMemo(
+    () =>
+      [...vehicleRunningCost]
+        .sort((a, b) => safeNumber(b.total_cost) - safeNumber(a.total_cost))
+        .slice(0, 5)
+        .map((item) => ({
+          value: safeNumber(item.total_cost),
+          label: (item.registration_number ?? "Vehicle").slice(0, 6),
+        })),
+    [vehicleRunningCost],
+  );
+
+  const otherCostTotal = vehicleRunningCost.reduce(
+    (sum, item) => sum + safeNumber(item.other_costs_cost),
+    0,
+  );
+
+  const duePriorityValues = dueServices.map((item) => item.priority);
+  const scheduledPriorityValues = scheduledServices.flatMap(
+    (item) => item.service_type?.map((type) => type.priority) ?? [],
+  );
+  const completedPriorityValues = completedServices.flatMap(
+    (item) => item.service_type?.map((type) => type.priority) ?? [],
+  );
+
+  const totalServiceCost = serviceCostPerProject.reduce(
+    (total, project) => total + safeNumber(project.total_service_cost),
+    0,
+  );
+
+  const formatChartAxisLabel = (value: string) => {
+    const rounded = Math.round(safeNumber(value));
+    if (isProjectCostMode) {
+      return `MWK ${rounded.toLocaleString("en-US")}`;
+    }
+    return `${rounded}`;
   };
 
-  const renderExpensesOnParts = ({ item }: { item: ServiceSchedule }) => {
-    return (
-      <View style={section2BodyRow}>
-        <Text style={section2BodyCell}>{item.id}</Text>
-        <Text style={section2BodyCell}>{item.created_at}</Text>
-        <Text style={section2BodyCell}>{item.id}</Text>
-        <Text style={section2BodyCell}>{item.id}</Text>
-      </View>
-    );
-  };
+  const fleetComplianceCards = [
+    {
+      label: "COF Active",
+      value: cofStats.active_cofs_count ?? 0,
+    },
+    {
+      label: "COF Expired",
+      value: cofStats.expired_cofs_count ?? 0,
+    },
+    {
+      label: "Insurance Active",
+      value: insuranceStats.active_insurances_count ?? 0,
+    },
+    {
+      label: "Insurance Expired",
+      value: insuranceStats.expired_insurances_count ?? 0,
+    },
+    {
+      label: "Current Drivers",
+      value: driverStats.drivers_count ?? 0,
+    },
+    {
+      label: "Assigned Drivers",
+      value: driverStats.assigned_drivers_count ?? 0,
+    },
+  ];
 
-  const {
-    subContainer,
-    container1,
-    section1,
-    statsTextMain,
-    statsTextSub,
-    statsTextSubSub,
-    pieChartContainer,
-    statsTextMainContent,
-    statsTextMainTitle,
-    statsTextSubContent,
-    statsTextSubTitle,
-    section2,
-    section2HeaderRow,
-    section2HeaderCell,
-    section2Body,
-    section2BodyRow,
-    section2BodyCell,
-    sectionTitle,
-    sectionTitleText,
-    subSectionTitle,
-    subSectionTitleText,
-    container2,
-    expensesGraph,
-    expensesTable,
-    expensesHeaderRow,
-    expensesHeaderCell,
-    expensesBody,
-    expensesBodyRow,
-    expensesBodyCell,
-  } = styles;
+  const serviceStatusCards = [
+    {
+      label: "Due",
+      count: dueServices.length,
+      p1: countPriority(duePriorityValues, "p1"),
+      p2: countPriority(duePriorityValues, "p2"),
+      p3: countPriority(duePriorityValues, "p3"),
+    },
+    {
+      label: "Scheduled",
+      count: scheduledServices.length,
+      p1: countPriority(scheduledPriorityValues, "p1"),
+      p2: countPriority(scheduledPriorityValues, "p2"),
+      p3: countPriority(scheduledPriorityValues, "p3"),
+    },
+    {
+      label: "Completed",
+      count: completedServices.length,
+      p1: countPriority(completedPriorityValues, "p1"),
+      p2: countPriority(completedPriorityValues, "p2"),
+      p3: countPriority(completedPriorityValues, "p3"),
+    },
+  ];
+
+  const summaryCards = [
+    {
+      title: "Tires",
+      total: formatCurrency(tireStats?.total_current_cost ?? 0),
+      totalLabel: "Current stock value",
+      subtitle: "Overall inventory",
+      metrics: [
+        {
+          label: "Stock Level",
+          value: `${safeNumber(tireStats?.total_stock_percentage)}%`,
+          progress: Math.min(
+            Math.max(safeNumber(tireStats?.total_stock_percentage), 0),
+            100,
+          ),
+        },
+        {
+          label: "Used Value",
+          value: formatCurrency(tireStats?.total_used_cost ?? 0),
+          progress: undefined,
+        },
+        {
+          label: "Used Qnt",
+          value: `${safeNumber(tireStats?.total_used_quantity)}`,
+          progress: undefined,
+        },
+        {
+          label: "Current Qnt",
+          value: `${safeNumber(tireStats?.total_current_quantity)}`,
+          progress: undefined,
+        },
+      ],
+      transactionColumns: ["Date", "Vehicle", "Installation Mileage", "Notes"],
+      rows: tireTransactions.slice(0, 5).map((transaction) => ({
+        date: transaction.created_at?.split("T")[0] ?? "—",
+        vehicle: transaction.car_details?.registration_number ?? "N/A",
+        mileage:
+          transaction.mounting_mileage == null
+            ? "—"
+            : `${safeNumber(transaction.mounting_mileage)} ${transaction.car_details?.mileage_unit ?? transaction.mileage_unit ?? "km"}`,
+        notes: transaction.notes ?? "—",
+      })),
+    },
+    {
+      title: "Batteries",
+      total: formatCurrency(batteryStats?.total_current_cost ?? 0),
+      totalLabel: "Current stock value",
+      subtitle: "Overall inventory",
+      metrics: [
+        {
+          label: "Stock Level",
+          value: `${safeNumber(batteryStats?.total_stock_percentage)}%`,
+          progress: Math.min(
+            Math.max(safeNumber(batteryStats?.total_stock_percentage), 0),
+            100,
+          ),
+        },
+        {
+          label: "Used Value",
+          value: formatCurrency(batteryStats?.total_used_cost ?? 0),
+          progress: undefined,
+        },
+        {
+          label: "Used Qnt",
+          value: `${safeNumber(batteryStats?.total_used_quantity)}`,
+          progress: undefined,
+        },
+        {
+          label: "Current Qnt",
+          value: `${safeNumber(batteryStats?.total_current_quantity)}`,
+          progress: undefined,
+        },
+      ],
+      transactionColumns: ["Date", "Vehicle", "Installation Mileage", "Notes"],
+      rows: batteryTransactions.slice(0, 5).map((transaction) => ({
+        date: transaction.created_at?.split("T")[0] ?? "—",
+        vehicle: transaction.car_details?.registration_number ?? "N/A",
+        mileage:
+          transaction.mounting_mileage == null
+            ? "—"
+            : `${safeNumber(transaction.mounting_mileage)} ${transaction.car_details?.mileage_unit ?? transaction.mileage_unit ?? "km"}`,
+        notes: transaction.notes ?? "—",
+      })),
+    },
+    {
+      title: "Other Cost",
+      total: formatCurrency(otherCostTotal),
+      totalLabel: "Vehicle other costs",
+      subtitle: "Running cost summary",
+      metrics: [
+        {
+          label: "Vehicles",
+          value: `${vehicleRunningCost.length}`,
+          progress: undefined,
+        },
+      ],
+      transactionColumns: [],
+      rows: [],
+      note: "Vehicle cost details are shown above.",
+    },
+    {
+      title: "Spare Parts",
+      total: formatCurrency(sparePartStats?.total_current_cost ?? 0),
+      totalLabel: "Current stock value",
+      subtitle: "Overall inventory",
+      metrics: [
+        {
+          label: "Stock Level",
+          value: `${safeNumber(sparePartStats?.total_stock_percentage)}%`,
+          progress: Math.min(
+            Math.max(safeNumber(sparePartStats?.total_stock_percentage), 0),
+            100,
+          ),
+        },
+        {
+          label: "Used Value",
+          value: formatCurrency(sparePartStats?.total_used_cost ?? 0),
+          progress: undefined,
+        },
+        {
+          label: "Used Qnt",
+          value: `${safeNumber(sparePartStats?.total_used_quantity)}`,
+          progress: undefined,
+        },
+        {
+          label: "Current Qnt",
+          value: `${safeNumber(sparePartStats?.total_current_quantity)}`,
+          progress: undefined,
+        },
+      ],
+      transactionColumns: [],
+      rows: [],
+      note: "Spare-part transaction details are not available here.",
+    },
+  ];
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.loadingContainer}>
+        <Text style={styles.loadingText}>Loading dashboard...</Text>
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <SafeAreaView style={subContainer}>
-      <View style={container1}>
-        <View
-          style={[sectionTitle, { alignSelf: "flex-start", marginLeft: 6 }]}
-        >
-          <Text style={sectionTitleText}>Fleet Health Overview</Text>
-        </View>
-        <View style={section1}>
-          <View style={statsTextMain}>
-            <Text style={statsTextMainContent}>
-              {fleetHealth?.cars_count ?? 0}
-            </Text>
-            <Text style={statsTextMainTitle}>All Vehicle</Text>
-          </View>
-          <View style={statsTextSub}>
-            <View style={statsTextSubSub}>
-              <Text style={statsTextSubContent}>
-                {fleetHealth?.breakdown_count ?? 0}
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.footerCard}>
+          <Text style={styles.sectionTitle}>Fleet status</Text>
+          <View style={styles.pieRow}>
+            <View style={styles.pieContainer}>
+              <PieChart
+                data={pieChartData}
+                donut
+                radius={55}
+                innerRadius={32}
+                innerCircleColor="#F8FAFC"
+                innerCircleBorderWidth={1}
+                innerCircleBorderColor="#CBD5E1"
+              />
+            </View>
+            <View style={styles.legendWrap}>
+              <Text style={styles.legendRow}>
+                Breakdown: {fleetHealth.breakdown_count ?? 0}
               </Text>
-              <Text style={statsTextSubTitle}>Breakdown</Text>
-            </View>
-            <View style={statsTextSubSub}>
-              <Text style={statsTextSubContent}>{operationalCars}</Text>
-              <Text style={statsTextSubTitle}>Operaional</Text>
-            </View>
-          </View>
-          <View style={pieChartContainer}>
-            <PieChart
-              donut
-              data={operationalVsObBreakdownPie}
-              radius={50}
-              innerRadius={30}
-              innerCircleBorderWidth={1}
-              innerCircleBorderColor={"gray"}
-              innerCircleColor={"#f8f9fa"}
-            />
-          </View>
-        </View>
-        <View
-          style={[
-            subSectionTitle,
-            ,
-            { alignSelf: "flex-start", marginLeft: 6 },
-          ]}
-        >
-          <Text style={subSectionTitleText}>On Breakdown</Text>
-        </View>
-        <View style={section2}>
-          <View style={section2HeaderRow}>
-            <Text style={section2HeaderCell}>Reg No</Text>
-            <Text style={section2HeaderCell}>Project</Text>
-            <Text style={section2HeaderCell}>Issues</Text>
-            <Text style={section2HeaderCell}>Service Date</Text>
-          </View>
-          <FlatList
-            style={section2Body}
-            data={fleetCurrnetBreakdowns}
-            renderItem={renderOnbreakdown}
-            keyExtractor={(item, index) =>
-              item.id?.toString() || index.toString()
-            }
-          />
-        </View>
-      </View>
-      <View style={container2}>
-        <View style={sectionTitle}>
-          <Text style={[sectionTitleText, { fontSize: 20, fontWeight: 600 }]}>
-            Expenses Per Project
-          </Text>
-        </View>
-        <View
-          style={expensesGraph}
-          onLayout={(event) => {
-            const { width, height } = event.nativeEvent.layout;
-            setMianChartWidth(width);
-            setMianChartHeight(height);
-          }}
-        >
-          <BarChart
-            horizontalRulesStyle={false}
-            width={mainChartWidth - 80}
-            height={mainChartHeight - 50}
-            barWidth={35}
-            spacing={25}
-            noOfSections={8}
-            barBorderRadius={4}
-            frontColor="#2B3856"
-            showGradient={false}
-            gradientColor={"#8996b6"}
-            data={barData}
-            yAxisThickness={0}
-            yAxisTextStyle={{ fontSize: 13, color: "gray" }}
-            xAxisThickness={0}
-            xAxisLabelTextStyle={{ fontSize: 13, color: "gray" }}
-            sideWidth={30}
-            isAnimated={false}
-            isThreeD={false}
-          />
-        </View>
-        <View style={sectionTitle}>
-          <Text style={[sectionTitleText, { fontSize: 17, fontWeight: 600 }]}>
-            Expenses Breakdown
-          </Text>
-        </View>
-        <View style={expensesTable}>
-          <View style={expensesHeaderRow}>
-            <Text style={expensesHeaderCell}>Project</Text>
-            <Text style={expensesHeaderCell}>Batteries</Text>
-            <Text style={expensesHeaderCell}>Tires</Text>
-            <Text style={expensesHeaderCell}>Others</Text>
-            <Text style={expensesHeaderCell}>Total Cost</Text>
-          </View>
-          <FlatList
-            style={section2Body}
-            data={fleetCurrnetBreakdowns}
-            renderItem={renderOnbreakdown}
-            keyExtractor={(item, index) =>
-              item.id?.toString() || index.toString()
-            }
-          />
-        </View>
-      </View>
-      <View style={container1}>
-        <View style={[sectionTitle, { alignSelf: "flex-end", marginRight: 6 }]}>
-          <Text style={sectionTitleText}>Service Overview</Text>
-        </View>
-        <View style={section1}>
-          <View style={pieChartContainer}>
-            <PieChart
-              donut
-              data={dueForServiceVsVehicleCount}
-              radius={50}
-              innerRadius={30}
-              innerCircleBorderWidth={1}
-              innerCircleBorderColor={"gray"}
-              innerCircleColor={"#f8f9fa"}
-            />
-          </View>
-          <View style={statsTextSub}>
-            <View style={statsTextSubSub}>
-              <Text style={statsTextSubContent}>
-                {fleetHealth?.overdue_for_service ?? 0}
+              <Text style={styles.legendRow}>
+                Operational: {operationalCars}
               </Text>
-              <Text style={statsTextSubTitle}>Overdue</Text>
-            </View>
-            <View style={statsTextSubSub}>
-              <Text style={statsTextSubContent}>
-                {fleetHealth?.close_to_service ?? 0}
+              <Text style={styles.legendRow}>
+                Total service cost: {formatCurrency(totalServiceCost)}
               </Text>
-              <Text style={statsTextSubTitle}>Close to Service</Text>
             </View>
           </View>
-          <View style={statsTextMain}>
-            <Text style={statsTextMainContent}>
-              {fleetHealth?.close_to_service ?? 0}
-            </Text>
-            <Text style={statsTextMainTitle}>Due for Service</Text>
+
+          <View style={styles.fleetStatsGrid}>
+            {fleetComplianceCards.map((item) => (
+              <View key={item.label} style={styles.fleetStatItem}>
+                <Text style={styles.fleetStatLabel}>{item.label}</Text>
+                <Text style={styles.fleetStatValue}>{item.value}</Text>
+              </View>
+            ))}
           </View>
         </View>
 
-        <View
-          style={[subSectionTitle, { alignSelf: "flex-end", marginRight: 6 }]}
-        >
-          <Text style={subSectionTitleText}>SpareParts Costs</Text>
+        <View style={styles.serviceStatusRow}>
+          {serviceStatusCards.map((item) => (
+            <View key={item.label} style={styles.statusCard}>
+              <View style={styles.statusHeader}>
+                <Text style={styles.statusLabel}>{item.label}</Text>
+                <Text style={styles.statusCount}>{item.count}</Text>
+              </View>
+              <View style={styles.priorityRow}>
+                <Text
+                  style={[styles.priorityPill, styles.p1]}
+                >{`P1: ${item.p1}`}</Text>
+                <Text
+                  style={[styles.priorityPill, styles.p2]}
+                >{`P2: ${item.p2}`}</Text>
+                <Text
+                  style={[styles.priorityPill, styles.p3]}
+                >{`P3: ${item.p3}`}</Text>
+              </View>
+            </View>
+          ))}
         </View>
-        <View style={section2}>
-          <View style={section2HeaderRow}>
-            <Text style={section2HeaderCell}>SparePart</Text>
-            <Text style={section2HeaderCell}>Qnt</Text>
-            <Text style={section2HeaderCell}>Cost</Text>
-            <Text style={section2HeaderCell}>Total Cost</Text>
+
+        <View style={styles.dashboardGrid}>
+          <View style={styles.cardLarge}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={styles.sectionTitle}>Service overview</Text>
+              <View style={styles.toggleWrap}>
+                <Text style={styles.toggleLabel}>Total cost</Text>
+                <Switch
+                  value={isProjectCostMode}
+                  onValueChange={(value) => setIsProjectCostMode(value)}
+                  trackColor={{ false: "#CBD5E1", true: "#2B3856" }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            </View>
+
+            <View style={styles.metricRow}>
+              <View style={styles.metricBlock}>
+                <Text style={styles.metricValue}>
+                  {fleetHealth.cars_count ?? 0}
+                </Text>
+                <Text style={styles.metricLabel}>Fleet</Text>
+              </View>
+              <View style={styles.metricBlock}>
+                <Text style={styles.metricValue}>
+                  {fleetHealth.breakdown_count ?? 0}
+                </Text>
+                <Text style={styles.metricLabel}>Breakdowns</Text>
+              </View>
+              <View style={styles.metricBlock}>
+                <Text style={styles.metricValue}>
+                  {fleetHealth.close_to_service ?? 0}
+                </Text>
+                <Text style={styles.metricLabel}>Due soon</Text>
+              </View>
+              <View style={styles.metricBlock}>
+                <Text style={styles.metricValue}>
+                  {fleetHealth.overdue_for_service ?? 0}
+                </Text>
+                <Text style={styles.metricLabel}>Overdue</Text>
+              </View>
+            </View>
+
+            <View style={styles.chartContainer}>
+              {serviceChartData.length > 0 ? (
+                isProjectCostMode ? (
+                  <BarChart
+                    data={serviceChartData}
+                    barWidth={26}
+                    spacing={22}
+                    width={300}
+                    height={180}
+                    noOfSections={5}
+                    barBorderRadius={6}
+                    frontColor="#2B3856"
+                    yAxisThickness={0}
+                    xAxisThickness={0}
+                    yAxisTextStyle={{ color: "#475569", fontSize: 10 }}
+                    xAxisLabelTextStyle={{ color: "#475569", fontSize: 10 }}
+                    formatYLabel={formatChartAxisLabel}
+                  />
+                ) : (
+                  <LineChart
+                    data={serviceChartData}
+                    width={300}
+                    height={180}
+                    thickness={3}
+                    dataPointsColor="#2B3856"
+                    color="#2B3856"
+                    yAxisColor="#D1D5DB"
+                    xAxisColor="#D1D5DB"
+                    yAxisTextStyle={{ color: "#475569", fontSize: 10 }}
+                    xAxisLabelTextStyle={{ color: "#475569", fontSize: 10 }}
+                    formatYLabel={formatChartAxisLabel}
+                    showValuesAsDataPointsText
+                  />
+                )
+              ) : (
+                <Text style={styles.emptyText}>
+                  No service cost data available.
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.tableWrap}>
+              <View style={styles.tableHeader}>
+                <Text style={styles.tableHeaderText}>Project</Text>
+                <Text style={styles.tableHeaderText}>Count</Text>
+                <Text style={styles.tableHeaderText}>Cost</Text>
+              </View>
+              {serviceCostPerProject.length > 0 ? (
+                serviceCostPerProject.slice(0, 5).map((project) => (
+                  <View
+                    key={project.id ?? project.name}
+                    style={styles.tableRow}
+                  >
+                    <Text style={styles.tableCell}>
+                      {project.name ?? "Project"}
+                    </Text>
+                    <Text style={styles.tableCell}>
+                      {safeNumber(project.total_service_count)}
+                    </Text>
+                    <Text style={styles.tableCell}>
+                      {formatCurrency(project.total_service_cost ?? 0)}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.emptyText}>
+                  No project cost data available.
+                </Text>
+              )}
+            </View>
           </View>
-          <FlatList
-            style={section2Body}
-            data={fleetCurrnetBreakdowns}
-            renderItem={renderOnbreakdown}
-            keyExtractor={(item, index) =>
-              item.id?.toString() || index.toString()
-            }
-          />
+
+          <View style={styles.cardLarge}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={styles.sectionTitle}>Running cost per vehicle</Text>
+            </View>
+
+            <View style={styles.vehicleTableWrap}>
+              <View style={styles.tableHeader}>
+                <Text style={styles.tableHeaderText}>Vehicle</Text>
+                <Text style={styles.tableHeaderText}>Project</Text>
+                <Text style={styles.tableHeaderText}>Cost</Text>
+              </View>
+              {vehicleRunningCost.length > 0 ? (
+                vehicleRunningCost.slice(0, 8).map((vehicle) => (
+                  <View
+                    key={vehicle.car_details_id ?? vehicle.registration_number}
+                    style={styles.tableRow}
+                  >
+                    <Text style={styles.tableCell}>
+                      {vehicle.registration_number ?? "Vehicle"}
+                    </Text>
+                    <Text style={styles.tableCell}>
+                      {vehicle.project_name ?? "N/A"}
+                    </Text>
+                    <Text style={styles.tableCell}>
+                      {formatCurrency(vehicle.total_cost ?? 0)}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.emptyText}>
+                  No vehicle cost data available.
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.chartContainerSmall}>
+              <Text style={styles.chartLabel}>Top vehicles</Text>
+              {topVehicleChartData.length > 0 ? (
+                <BarChart
+                  data={topVehicleChartData}
+                  barWidth={20}
+                  spacing={18}
+                  width={260}
+                  height={170}
+                  noOfSections={4}
+                  barBorderRadius={6}
+                  frontColor="#2B3856"
+                  yAxisThickness={0}
+                  xAxisThickness={0}
+                  yAxisTextStyle={{ color: "#475569", fontSize: 10 }}
+                  xAxisLabelTextStyle={{ color: "#475569", fontSize: 9 }}
+                />
+              ) : (
+                <Text style={styles.emptyText}>No vehicle graph data.</Text>
+              )}
+            </View>
+          </View>
         </View>
-      </View>
+
+        <View style={styles.summaryGrid}>
+          {summaryCards.map((card) => (
+            <View key={card.title} style={styles.summaryCard}>
+              <View style={styles.summaryHeader}>
+                <View style={styles.summaryTitleGroup}>
+                  <Text style={styles.summaryTitle}>{card.title}</Text>
+                  <Text style={styles.summaryTotalLabel}>
+                    {card.totalLabel}
+                  </Text>
+                </View>
+                <Text style={styles.summaryValue} numberOfLines={1}>
+                  {card.total}
+                </Text>
+              </View>
+              <Text style={styles.summarySubtitle}>{card.subtitle}</Text>
+
+              {card.metrics.length > 0 && (
+                <View style={styles.summaryMetrics}>
+                  {card.metrics.map((metric) => (
+                    <View key={metric.label} style={styles.summaryMetric}>
+                      <View style={styles.summaryMetricText}>
+                        <Text style={styles.summaryMetricLabel}>
+                          {metric.label}
+                        </Text>
+                        <Text style={styles.summaryMetricValue}>
+                          {metric.value}
+                        </Text>
+                      </View>
+                      {metric.progress != null && (
+                        <View style={styles.stockLevelTrack}>
+                          <View
+                            style={[
+                              styles.stockLevelFill,
+                              { width: `${metric.progress}%` },
+                            ]}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {card.transactionColumns.length > 0 ? (
+                <View style={styles.transactionSection}>
+                  <View style={styles.transactionHeading}>
+                    <Text style={styles.transactionTitle}>
+                      Recent transactions
+                    </Text>
+                    <Text style={styles.transactionCount}>
+                      {card.title === "Tires"
+                        ? tireTransactions.length
+                        : batteryTransactions.length}
+                    </Text>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={styles.transactionTable}>
+                      <View style={styles.tableHeader}>
+                        {card.transactionColumns.map((column) => (
+                          <Text key={column} style={styles.tableHeaderText}>
+                            {column}
+                          </Text>
+                        ))}
+                      </View>
+                      {card.rows.length > 0 ? (
+                        card.rows.map((row, index) => (
+                          <View
+                            key={`${card.title}-${index}`}
+                            style={styles.tableRow}
+                          >
+                            <Text style={styles.tableCell}>{row.date}</Text>
+                            <Text style={styles.tableCell}>{row.vehicle}</Text>
+                            <Text style={styles.tableCell}>{row.mileage}</Text>
+                            <Text style={styles.tableCell}>{row.notes}</Text>
+                          </View>
+                        ))
+                      ) : (
+                        <Text style={styles.emptyText}>
+                          No recent transactions.
+                        </Text>
+                      )}
+                    </View>
+                  </ScrollView>
+                </View>
+              ) : (
+                <Text style={styles.summaryNote}>{card.note}</Text>
+              )}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  subContainer: {
+  safeArea: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "flex-start",
+    // backgroundColor: "#F8FAFC",
+  },
+  scrollContainer: {
+    padding: 12,
+    gap: 12,
+  },
+  loadingContainer: {
+    flex: 1,
     justifyContent: "center",
-    flexWrap: "wrap",
-    position: "relative",
-    columnGap: 10,
-    width: screenWidth,
-    height: screenHeight,
-    padding: 10,
-    // backgroundColor: "green",
-  },
-
-  container1: {
-    flex: 0.3,
-    flexDirection: "column",
     alignItems: "center",
-    justifyContent: "flex-start",
-    rowGap: 5,
-    position: "relative",
-    height: 550,
-    backgroundColor: "white",
-    borderRadius: 10,
+    backgroundColor: "#F8FAFC",
   },
-
-  sectionTitle: {
-    flex: 0.06,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "auto",
-    textAlign: "center",
-    // backgroundColor: "#E4E6EB",
-    paddingVertical: 2,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    marginTop: 6,
-  },
-  sectionTitleText: {
-    fontSize: 17,
-    fontWeight: 500,
-    fontFamily: "TimesNewRoman",
-    color: "#2B3856",
-  },
-  section1: {
-    flex: 0.25,
-    flexWrap: "wrap",
-    width: "95%",
-    borderRadius: 15,
-    backgroundColor: "#f8f9fa",
-    padding: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-
-  subSectionTitle: {
-    flex: 0.05,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "auto",
-    textAlign: "center",
-    // backgroundColor: "#E4E6EB",
-    paddingVertical: 2,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    marginTop: 6,
-  },
-  subSectionTitleText: {
+  loadingText: {
     fontSize: 16,
-    fontWeight: 500,
-    fontFamily: "TimesNewRoman",
     color: "#2B3856",
+    fontWeight: "600",
   },
-  statsTextMain: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: "30%",
-    height: "100%",
-    // backgroundColor: "lightgreen",
-  },
-  statsTextMainContent: {
-    fontSize: 50,
-    color: "#2B3856",
-  },
-  statsTextMainTitle: {
-    textAlign: "center",
-    width: "100%",
-    fontSize: 12,
-    color: "#6b6b6d",
-  },
-  statsTextSub: {
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "40%",
-    height: "100%",
-    // backgroundColor: "pink",
-  },
-  statsTextSubSub: {
-    alignItems: "center",
-    width: "100%",
-    height: "50%",
-    // backgroundColor: "green",
-  },
-  statsTextSubContent: {
-    textAlign: "center",
-    width: "100%",
-    fontSize: 25,
-    color: "#2B3856",
-  },
-  statsTextSubTitle: {
-    textAlign: "center",
-    width: "100%",
-    fontSize: 12,
-    color: "#6b6b6d",
-  },
-  pieChartContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: "30%",
-    height: "100%",
-    // backgroundColor: "skyblue",
-  },
-
-  section2: {
-    flex: 0.62,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "95%",
-    padding: 1,
-    backgroundColor: "#f8f9fa",
-    borderRadius: 10,
-  },
-
-  section2HeaderRow: {
-    flex: 0.09,
+  serviceStatusRow: {
     flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    columnGap: 5,
-    width: "100%",
-    backgroundColor: "#E4E6EB",
-    borderRadius: 10,
-    borderBottomStartRadius: 0,
-    borderBottomEndRadius: 0,
-    padding: 1,
-    textAlignVertical: "center",
+    flexWrap: "wrap",
+    gap: 12,
+    justifyContent: "space-between",
   },
-  section2HeaderCell: {
+  statusCard: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    backgroundColor: "#E4E6EB",
-    borderRadius: 12,
-    fontSize: 14,
-    fontWeight: 400,
-    color: "#2B3856",
-    marginLeft: 2,
-  },
-
-  section2Body: {
-    flex: 0.6,
-    width: "100%",
+    minWidth: 170,
     backgroundColor: "#f8f9fa",
-    borderRadius: 15,
-    borderTopStartRadius: 0,
-    borderTopEndRadius: 0,
-    padding: 5,
-    overflowY: "auto",
-  },
-  section2BodyRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    width: "100%",
-    height: 30,
-  },
-  section2BodyCell: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "auto",
-    height: "100%",
-    color: "gray",
-    fontSize: 13,
-    paddingHorizontal: 5,
-    paddingVertical: 5,
-  },
-  container2: {
-    flex: 0.4,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    rowGap: 5,
-    position: "relative",
-    height: 550,
-    backgroundColor: "white",
-    borderRadius: 10,
-    marginBottom: 100,
-  },
-  expensesGraph: {
-    flex: 0.5,
-    width: "96%",
     borderWidth: 1,
-    borderColor: "transparent",
+    borderColor: "#E2E8F0",
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
+  },
+  statusHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  statusLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#2B3856",
+  },
+  statusCount: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#2B3856",
+  },
+  priorityRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  priorityPill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  p1: { backgroundColor: "#FDE68A", color: "#92400E" },
+  p2: { backgroundColor: "#FBBF24", color: "#78350F" },
+  p3: { backgroundColor: "#FCA5A5", color: "#7F1D1D" },
+  dashboardGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    justifyContent: "space-between",
+  },
+  cardLarge: {
+    flexBasis: "48%",
+    minWidth: 300,
+    backgroundColor: "#f8f9fa",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 14,
+    gap: 12,
+  },
+  cardHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#2B3856",
+  },
+  toggleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  toggleLabel: {
+    fontSize: 12,
+    color: "#475569",
+    fontWeight: "600",
+  },
+  metricRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    justifyContent: "space-between",
+  },
+  metricBlock: {
+    flex: 1,
+    minWidth: 80,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 10,
+    padding: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  metricValue: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#2B3856",
+  },
+  metricLabel: {
+    fontSize: 11,
+    color: "#64748B",
+    marginTop: 2,
+  },
+  chartContainer: {
+    width: "100%",
+    minHeight: 180,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 10,
+  },
+  chartContainerSmall: {
+    width: "100%",
+    minHeight: 210,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 12,
+    marginTop: 12,
+  },
+  chartLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#2B3856",
+    marginBottom: 8,
+  },
+  vehicleTableWrap: {
+    width: "100%",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  tableWrap: {
+    flex: 1,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  tableHeader: {
+    flexDirection: "row",
+    backgroundColor: "#E2E8F0",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#CBD5E1",
+  },
+  tableHeaderText: {
+    flex: 1,
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#334155",
+    textTransform: "uppercase",
+    minWidth: 60,
+  },
+  tableRow: {
+    flexDirection: "row",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF2F7",
+  },
+  tableCell: {
+    flex: 1,
+    minWidth: 60,
+    fontSize: 11,
+    color: "#475569",
+  },
+  emptyText: {
+    padding: 12,
+    color: "#64748B",
+    fontSize: 12,
+  },
+  summaryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    justifyContent: "space-between",
+  },
+  summaryCard: {
+    flexBasis: "48%",
+    minWidth: 280,
+    backgroundColor: "#f8f9fa",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 14,
+    gap: 10,
+  },
+  summaryHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  summaryTitleGroup: {
+    flex: 1,
+    gap: 3,
+  },
+  summaryTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#2B3856",
+  },
+  summaryValue: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#2B3856",
+    textAlign: "right",
+  },
+  summaryTotalLabel: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#64748B",
+  },
+  summarySubtitle: {
+    fontSize: 12,
+    color: "#64748B",
+  },
+  summaryMetrics: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  summaryMetric: {
+    flexBasis: "47%",
+    minWidth: 104,
+    flexGrow: 1,
+    minHeight: 58,
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
     borderRadius: 10,
     paddingHorizontal: 10,
-    paddingVertical: 10,
-    backgroundColor: "white",
+    paddingVertical: 8,
+    gap: 7,
   },
-  expensesTable: {
-    flex: 0.5,
-    width: "96%",
-    borderRadius: 10,
-    backgroundColor: "#f8f9fa",
-    marginBottom: 10,
-  },
-
-  expensesHeaderRow: {
-    flex: 0.14,
+  summaryMetricText: {
     flexDirection: "row",
-    justifyContent: "space-around",
     alignItems: "center",
-    columnGap: 5,
-    width: "100%",
-    backgroundColor: "#E4E6EB",
-    borderRadius: 10,
-    borderBottomStartRadius: 0,
-    borderBottomEndRadius: 0,
-    padding: 1,
-    textAlignVertical: "center",
+    justifyContent: "space-between",
+    gap: 6,
   },
-  expensesHeaderCell: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    backgroundColor: "#E4E6EB",
-    borderRadius: 12,
-    fontSize: 14,
-    fontWeight: 400,
+  summaryMetricLabel: {
+    flexShrink: 1,
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#64748B",
+  },
+  summaryMetricValue: {
+    flexShrink: 0,
+    fontSize: 12,
+    fontWeight: "700",
     color: "#2B3856",
-    marginLeft: 2,
   },
-  expensesBody: {
-    flex: 0.6,
-    width: "100%",
-    backgroundColor: "#f8f9fa",
-    borderRadius: 15,
-    borderTopStartRadius: 0,
-    borderTopEndRadius: 0,
-    padding: 5,
-    overflowY: "auto",
+  stockLevelTrack: {
+    height: 5,
+    overflow: "hidden",
+    backgroundColor: "#DCE4ED",
+    borderRadius: 3,
   },
-  expensesBodyRow: {
+  stockLevelFill: {
+    height: "100%",
+    backgroundColor: "#2B3856",
+    borderRadius: 3,
+  },
+  transactionSection: {
+    gap: 8,
+  },
+  transactionHeading: {
     flexDirection: "row",
     alignItems: "center",
-    width: "100%",
-    height: 30,
+    justifyContent: "space-between",
   },
-  expensesBodyCell: {
+  transactionTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#334155",
+  },
+  transactionCount: {
+    minWidth: 24,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    overflow: "hidden",
+    borderRadius: 10,
+    backgroundColor: "#E2E8F0",
+    color: "#334155",
+    fontSize: 10,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  transactionTable: {
+    minWidth: 530,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  summaryNote: {
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: "#F8FAFC",
+    color: "#64748B",
+    fontSize: 11,
+  },
+  footerCard: {
+    backgroundColor: "#f8f9fa",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 14,
+    padding: 14,
+    gap: 16,
+  },
+  fleetStatsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    justifyContent: "space-between",
+  },
+  fleetStatItem: {
+    minWidth: 140,
     flex: 1,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 10,
+  },
+  fleetStatLabel: {
+    fontSize: 11,
+    color: "#64748B",
+    marginBottom: 4,
+  },
+  fleetStatValue: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#2B3856",
+  },
+  pieRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start",
-    width: "auto",
-    height: "100%",
-    color: "gray",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  pieContainer: {
+    width: 180,
+    height: 180,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  legendWrap: {
+    flex: 1,
+    gap: 10,
+  },
+  legendRow: {
+    color: "#334155",
     fontSize: 13,
-    paddingHorizontal: 5,
-    paddingVertical: 5,
+    fontWeight: "600",
   },
 });
+
 export default MainDashboard;

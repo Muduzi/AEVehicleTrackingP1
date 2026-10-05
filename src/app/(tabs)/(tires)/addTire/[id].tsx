@@ -21,7 +21,7 @@ const AddTireFormScreen = () => {
           width: screenWidth, // 10% padding on each side
         }}
       >
-        <TireForm Id={Number(id)} Purpose="add" />
+        <TireForm Id={Number(id)} Purpose="create" />
       </ScrollView>
     </SafeAreaProvider>
   );

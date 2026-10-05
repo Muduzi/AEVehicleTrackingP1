@@ -3,181 +3,224 @@ import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Dimensions,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Dimensions,
+    FlatList,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
-const dimensions = Dimensions.get("window");
-const screenWidth = dimensions.width;
+const screenWidth = Dimensions.get("window").width;
+const TABLE_WIDTH = 1220;
 
-type Tire = {
-  model?: string;
-  serial_number?: string;
+type Manufacturer = {
   id?: number;
-  ply_rating?: string;
-  cost?: number;
-  installation_date?: string;
-  updated_at?: string;
-  brand?: string;
-  tire_size?: string;
-  purchase_date?: string;
-  status?: string;
-  created_at?: string;
-  transaction: {
-    tire_id?: number;
-    mileage_unit?: string;
-    mounting_mileage?: number;
-    tread_depth_unit?: string;
-    mounting_tread_depth?: number;
-    notes?: string;
-    updated_at?: string;
-    car_details_id?: number;
-    id?: number;
-    dismounting_mileage?: number;
-    dismounting_tread_depth?: number;
-    created_at?: string;
-    car_details: {
-      purchase_mileage?: number;
-      project_id?: number;
-      registration_date?: string;
-      current_mileage?: number;
-      id?: number;
-      registration_number?: string;
-      status?: boolean;
-      year_of_purchase?: string;
-      document_control_number?: string;
-      service_interval?: number;
-      car_type?: string;
-      created_at?: string;
-      car_category?: string;
-      mileage_unit?: string;
-      project: {
-        name?: string;
-        description?: string;
-        leader_id?: number;
-        start?: string;
-        created_at?: string;
-        parent_id?: number;
-        id?: number;
-        status?: boolean;
-        end?: string;
-        updated_at?: string;
-      };
-    };
-  };
+  name?: string;
 };
 
-const TiresSreen = () => {
+type Tire = {
+  manufacturer_id?: number;
+  model?: string;
+  tire_size?: string;
+  ply_rating?: string;
+  unit_cost?: number;
+  initial_quantity?: number;
+  current_quantity?: number;
+  id?: number;
+};
+
+type TireStats = {
+  total_tires?: number;
+  total_used_quantity?: number;
+  total_used_cost?: number;
+  total_current_quantity?: number;
+  total_current_cost?: number;
+  total_stock_percentage?: number;
+};
+
+const formatNumber = (value?: number) =>
+  value == null ? "—" : value.toLocaleString();
+
+const TiresScreen = () => {
   const [tires, setTires] = useState<Tire[]>([]);
+  const [tiresStats, setTiresStats] = useState<TireStats>();
+  const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
   const router = useRouter();
+  const tableWidth = Math.max(
+    TABLE_WIDTH + 16,
+    Math.min(screenWidth * 0.9, 1500) - 60,
+  );
 
-  const {
-    subContainer,
-    headerRow,
-    headerCell,
-    wideHeaderCell,
-    thinHeaderCell,
-    pressableTextStyle,
-    listStyle,
-    itemRow,
-    itemCell,
-    itemCellText,
-    wideItemCell,
-    thinItemCell,
-    priorityCell,
-    actionCell,
-    actionButton,
-    rowIcon,
-  } = styles;
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const response = await api.get("/tires/all_tires");
+        setTires(Array.isArray(response.data) ? response.data : []);
+      } catch {
+        alert("Error fetching tires.");
+      }
 
-  const getTires = async () => {
-    try {
-      const response = await api.get("/tires/all_tires");
-      setTires(response.data);
-    } catch (error) {
-      console.error("Error fetching tires:", error);
-    }
-  };
+      try {
+        const response = await api.get("/tires/tire_statistics");
+        setTiresStats(response.data);
+      } catch {
+        alert("Tire statistics are not available at the moment.");
+      }
 
-  const createTireTransaction = (tireId: number) => {
+      try {
+        const response = await api.get("/manufacturer/all_manufacturers/");
+        setManufacturers(Array.isArray(response.data) ? response.data : []);
+      } catch {
+        setManufacturers([]);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  const editTire = (tireId: number) => {
     router.push({
-      pathname: "/(tabs)/(tires)/addTireTransaction/[id]",
-      params: { id: tireId, Purpose: "create" },
-    });
-  };
-
-  const editTireTransaction = (tireId: number) => {
-    router.push({
-      pathname: "/(tabs)/(tires)/editTireTransaction/[id]",
+      pathname: "/(tabs)/(tires)/editTire/[id]",
       params: { id: tireId, Purpose: "edit" },
     });
   };
 
-  useEffect(() => {
-    getTires();
-  }, []);
+  const viewTireTransactions = (tireId: number) => {
+    router.push({
+      pathname: "/(tabs)/(tires)/transactions/[id]",
+      params: { id: tireId },
+    });
+  };
 
-  const renderTires = (tire: Tire) => {
+  const renderTire = ({ item }: { item: Tire }) => {
+    const initialQuantity = Number(item.initial_quantity ?? 0);
+    const currentQuantity = Number(item.current_quantity ?? 0);
+    const usedQuantity = Math.max(initialQuantity - currentQuantity, 0);
+    const stockLevel =
+      initialQuantity > 0
+        ? (currentQuantity / initialQuantity) * 100
+        : currentQuantity === 0
+          ? 0
+          : undefined;
+    const status =
+      stockLevel == null
+        ? "—"
+        : stockLevel === 0
+          ? "Out of stock"
+          : stockLevel <= 10
+            ? "Critical"
+            : stockLevel <= 30
+              ? "Low"
+              : "Healthy";
+    const currentCost =
+      item.unit_cost == null ? undefined : item.unit_cost * currentQuantity;
+
     return (
-      <View
-        style={[
-          itemRow,
-          {
-            backgroundColor: "transparent",
-          },
-        ]}
-      >
-        <View style={[itemCell, wideItemCell]}>
-          <Text style={itemCellText}>{tire?.brand}</Text>
-        </View>
-        <View style={[itemCell, thinItemCell]}>
-          <Text style={itemCellText}>{tire?.serial_number}</Text>
-        </View>
-        <View style={[itemCell, thinItemCell]}>
-          <Text style={itemCellText}>{tire?.tire_size}</Text>
-        </View>
-        <View style={[itemCell, wideItemCell]}>
-          <Text style={itemCellText}>{tire?.cost}</Text>
-        </View>
-        <View style={[itemCell, thinItemCell]}>
-          <Text style={itemCellText}>{tire?.status}</Text>
-        </View>
-        <View style={[itemCell, wideItemCell]}>
-          <Text style={itemCellText}>
-            {tire?.installation_date
-              ? tire?.installation_date?.split("T")[0]
-              : tire?.created_at?.split("T")[0]}
-          </Text>
-        </View>
-        <View style={[itemCell, wideItemCell]}>
-          <Text style={itemCellText}>
-            {tire?.transaction?.car_details?.registration_number}
-          </Text>
-        </View>
-        <View style={actionCell}>
+      <View style={styles.row}>
+        <View style={[styles.cell, styles.modelColumn]}>
           <TouchableOpacity
-            onPress={() => {
-              createTireTransaction(Number(tire?.id));
-            }}
-            style={actionButton}
+            onPress={() => viewTireTransactions(Number(item.id))}
+            accessibilityRole="button"
+            accessibilityLabel={`View transactions for ${item.model || "tire"}`}
           >
-            mount
-            <Feather
-              name="chevron-right"
-              size={15}
-              color={"blue"}
-              style={rowIcon}
-            />
+            <Text style={styles.cellText} numberOfLines={1}>
+              {item.model || "—"}
+            </Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => editTireTransaction(Number(tire?.transaction?.id))}
-            style={[actionButton, { flex: 0.5 }]}
+        </View>
+
+        <View style={[styles.cell, styles.brandColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {manufacturers.find(
+              (manufacturer) => manufacturer.id === item.manufacturer_id,
+            )?.name || "—"}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.sizeColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {item.tire_size || "—"}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.plyColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {item.ply_rating || "—"}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.unitCostColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {formatNumber(item.unit_cost)}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.quantityColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {formatNumber(usedQuantity)}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.quantityColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {formatNumber(currentQuantity)}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.stockColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {stockLevel == null
+              ? "—"
+              : `${formatNumber(Number(stockLevel.toFixed(1)))}%`}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.currentCostColumn]}>
+          <Text style={styles.cellText} numberOfLines={1}>
+            {formatNumber(currentCost)}
+          </Text>
+        </View>
+
+        <View style={[styles.cell, styles.statusColumn]}>
+          <View
+            style={[
+              styles.statusBadge,
+              status === "Out of stock"
+                ? styles.statusOutOfStock
+                : status === "Critical"
+                  ? styles.statusCritical
+                  : status === "Low"
+                    ? styles.statusLow
+                    : styles.statusHealthy,
+            ]}
           >
-            <Feather name="edit-2" size={15} color={"blue"} style={rowIcon} />
+            <Text
+              style={[
+                styles.statusText,
+                status === "Out of stock"
+                  ? styles.statusOutOfStockText
+                  : status === "Critical"
+                    ? styles.statusCriticalText
+                    : status === "Low"
+                      ? styles.statusLowText
+                      : styles.statusHealthyText,
+              ]}
+            >
+              {status}
+            </Text>
+          </View>
+        </View>
+
+        <View style={[styles.cell, styles.actionsColumn, styles.actions]}>
+          <TouchableOpacity
+            onPress={() => editTire(Number(item.id))}
+            style={styles.editButton}
+            activeOpacity={0.8}
+            accessibilityLabel="Edit tire"
+          >
+            <Feather name="edit-2" size={15} color="#2B3856" />
           </TouchableOpacity>
         </View>
       </View>
@@ -185,166 +228,415 @@ const TiresSreen = () => {
   };
 
   return (
-    <View style={subContainer}>
-      <View style={headerRow}>
-        <Text style={[headerCell, wideHeaderCell]}>Brand</Text>
-        <Text style={[headerCell, thinHeaderCell]}>SN</Text>
-        <Text style={[headerCell, thinHeaderCell]}>Size</Text>
-        <Text style={[headerCell, wideHeaderCell]}>Cost(MWK)</Text>
-        <Text style={[headerCell, thinHeaderCell]}>Status</Text>
-        <Text style={[headerCell, wideHeaderCell]}>Installation</Text>
-        <Text style={[headerCell, wideHeaderCell]}>Reg No</Text>
-        <Text style={actionCell}></Text>
+    <View style={styles.container}>
+      <View style={styles.dashboardSection}>
+        <View style={styles.dashboardHeading}>
+          <View>
+            <Text style={styles.dashboardTitle}>Tire overview</Text>
+            <Text style={styles.dashboardSubtitle}>
+              Inventory and mounting summary
+            </Text>
+          </View>
+          <View style={styles.dashboardIcon}>
+            <Feather name="disc" size={18} color="#2B3856" />
+          </View>
+        </View>
+
+        <View style={styles.dashboard}>
+          <StatCard
+            icon="disc"
+            label="Total tires"
+            value={formatNumber(tiresStats?.total_tires)}
+          />
+          <StatCard
+            icon="trending-down"
+            label="Used quantity"
+            value={formatNumber(tiresStats?.total_used_quantity)}
+          />
+          <StatCard
+            icon="credit-card"
+            label="Used cost"
+            value={`MWK ${formatNumber(tiresStats?.total_used_cost)}`}
+          />
+          <StatCard
+            icon="disc"
+            label="Current quantity"
+            value={formatNumber(tiresStats?.total_current_quantity)}
+          />
+          <StatCard
+            icon="credit-card"
+            label="Current cost"
+            value={`MWK ${formatNumber(tiresStats?.total_current_cost)}`}
+          />
+          <StatCard
+            icon="trending-up"
+            label="Stock level"
+            value={
+              tiresStats?.total_stock_percentage == null
+                ? "—"
+                : `${formatNumber(tiresStats.total_stock_percentage)}%`
+            }
+          />
+        </View>
       </View>
 
-      <FlatList
-        data={tires}
-        renderItem={({ item }) => renderTires(item)}
-        keyExtractor={(item, index) => item?.id?.toString() || index.toString()}
-      />
+      <View style={styles.tableCard}>
+        <View style={styles.tableHeading}>
+          <View>
+            <Text style={styles.tableTitle}>Tires</Text>
+            <Text style={styles.tableSubtitle}>Tire stock and usage</Text>
+          </View>
+
+          <View style={styles.countBadge}>
+            <Text style={styles.tableCount}>
+              {tires.length} {tires.length === 1 ? "item" : "items"}
+            </Text>
+          </View>
+        </View>
+
+        <ScrollView
+          horizontal
+          style={styles.horizontalTableScroll}
+          contentContainerStyle={styles.horizontalTableContent}
+          showsHorizontalScrollIndicator={false}
+        >
+          <View style={[styles.table, { width: tableWidth }]}>
+            <View style={styles.headerRow}>
+              <Text style={[styles.headerText, styles.modelColumn]}>Model</Text>
+              <Text style={[styles.headerText, styles.brandColumn]}>Brand</Text>
+              <Text style={[styles.headerText, styles.sizeColumn]}>Size</Text>
+              <Text style={[styles.headerText, styles.plyColumn]}>
+                Ply rating
+              </Text>
+              <Text style={[styles.headerText, styles.unitCostColumn]}>
+                Unit cost
+              </Text>
+              <Text style={[styles.headerText, styles.quantityColumn]}>
+                Used qnt
+              </Text>
+              <Text style={[styles.headerText, styles.quantityColumn]}>
+                Current qnt
+              </Text>
+              <Text style={[styles.headerText, styles.stockColumn]}>
+                Stock level
+              </Text>
+              <Text style={[styles.headerText, styles.currentCostColumn]}>
+                Current cost
+              </Text>
+              <Text style={[styles.headerText, styles.statusColumn]}>
+                Status
+              </Text>
+              <Text style={[styles.headerText, styles.actionsColumn]}>
+                Actions
+              </Text>
+            </View>
+
+            <FlatList
+              style={styles.tireList}
+              data={tires}
+              renderItem={renderTire}
+              keyExtractor={(item, index) =>
+                item.id?.toString() ?? index.toString()
+              }
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+              ListEmptyComponent={
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyText}>No tires found.</Text>
+                </View>
+              }
+            />
+          </View>
+        </ScrollView>
+      </View>
     </View>
   );
 };
 
+const StatCard = ({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentProps<typeof Feather>["name"];
+  label: string;
+  value: string;
+}) => (
+  <View style={styles.statCard}>
+    <View style={styles.statCardTop}>
+      <View style={styles.statIcon}>
+        <Feather name={icon} size={16} color="#2B3856" />
+      </View>
+      <Feather name="more-horizontal" size={17} color="#94A3B8" />
+    </View>
+    <Text style={styles.statValue} numberOfLines={1}>
+      {value}
+    </Text>
+    <Text style={styles.statLabel}>{label}</Text>
+  </View>
+);
+
 const styles = StyleSheet.create({
-  subContainer: {
+  container: {
     flex: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    columnGap: 20,
-    width: screenWidth * 0.8,
-    marginTop: 15,
-    marginBottom: 20,
-    padding: 9,
-    paddingHorizontal: 10,
-    backgroundColor: "#ffffff",
+    width: screenWidth * 0.9,
+    maxWidth: 1500,
+    alignSelf: "center",
+    padding: 10,
+    paddingBottom: 5,
     borderRadius: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    // backgroundColor: "#EEF3F8",
+    marginBottom: 5,
   },
 
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    columnGap: 5,
-    width: "100%",
-    height: 35,
-    backgroundColor: "#f8f9fa",
-    borderRadius: 10,
-    borderBottomStartRadius: 0,
-    borderBottomEndRadius: 0,
-    padding: 1,
-    textAlignVertical: "center",
+  dashboardSection: {
+    marginBottom: 12,
   },
-
-  headerCell: {
-    textAlign: "left",
-    fontSize: 15,
-    fontWeight: 500,
-    color: "#2B3856",
-    borderWidth: 0,
-    borderColor: "gray",
-    marginLeft: 4,
-  },
-
-  wideHeaderCell: {
-    flex: 1.5,
-  },
-
-  thinHeaderCell: {
-    flex: 0.8,
-  },
-
-  pressableTextStyle: {
-    fontSize: 12,
-  },
-
-  actionHeaderCell: {
-    flex: 1,
-    marginLeft: 4,
-  },
-
-  listStyle: {
-    width: "100%",
-    height: "auto",
-    borderBottomStartRadius: 15,
-    borderBottomEndRadius: 15,
-  },
-
-  itemRow: {
+  dashboardHeading: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    width: "100%",
-    minHeight: 40,
-    maxHeight: "auto",
-    marginBottom: 2,
+    marginBottom: 8,
   },
-
-  itemCell: {
-    lineHeight: 30,
-    textAlign: "left",
-    borderWidth: 0,
-    borderColor: "gray",
-    marginLeft: 4,
+  dashboardTitle: {
+    color: "#2B3856",
+    fontSize: 18,
+    fontWeight: "700",
   },
-
-  itemCellText: {
-    color: "gray",
-    fontSize: 13,
-    fontWeight: 400,
+  dashboardSubtitle: {
+    marginTop: 2,
+    color: "#64748B",
+    fontSize: 12,
   },
-
-  wideItemCell: {
-    flex: 1.5,
-  },
-
-  thinItemCell: {
-    flex: 0.8,
-  },
-
-  priorityCell: {
-    color: "white",
-    textAlign: "center",
-    marginHorizontal: 5,
-  },
-
-  actionCell: {
-    flex: 1.2,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-  },
-
-  actionButton: {
-    flex: 1,
-    flexDirection: "row",
+  dashboardIcon: {
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
-    height: "auto",
-    color: "blue",
-    fontWeight: 300,
-    margin: 1,
-    borderRadius: 15,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 10,
+  },
+  dashboard: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  statCard: {
+    flexGrow: 1,
+    flexBasis: screenWidth < 600 ? "45%" : 190,
+    minWidth: 135,
+    minHeight: 82,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     backgroundColor: "#f8f9fa",
-    padding: 2,
+    borderWidth: 1,
+    borderColor: "#DEE7F0",
+    borderLeftWidth: 1,
+    borderLeftColor: "#2B3856",
+    borderRadius: 12,
   },
 
-  rowIcon: {
-    borderWidth: 0,
-    borderColor: "transparent",
-    marginHorizontal: 5,
-    shadowColor: "transparent",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
+  statCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 9,
+  },
+  statIcon: {
+    width: 26,
+    height: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 5,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 8,
+  },
+  statValue: {
+    color: "#2B3856",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  statLabel: {
+    marginTop: 1,
+    color: "#64748B",
+    fontSize: 11,
+    fontWeight: "500",
+  },
+
+  tableCard: {
+    flex: 1,
+    minHeight: 300,
+    padding: 10,
+    backgroundColor: "#f8f9fa",
+    borderWidth: 1,
+    borderColor: "#DEE7F0",
+    borderRadius: 16,
+    overflow: "hidden",
+    marginBottom: 5,
+  },
+  tableHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 6,
+    paddingTop: 4,
+    paddingBottom: 12,
+  },
+  tableTitle: {
+    color: "#2B3856",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  tableSubtitle: {
+    marginTop: 3,
+    color: "#64748B",
+    fontSize: 11,
+  },
+  countBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 999,
+  },
+  tableCount: {
+    color: "#475569",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  horizontalTableScroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  horizontalTableContent: {
+    flexGrow: 1,
+  },
+  table: {
+    width: TABLE_WIDTH + 16,
+    flex: 1,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 40,
+    paddingHorizontal: 8,
+    backgroundColor: "#e7ebee",
+    borderRadius: 9,
+  },
+  headerText: {
+    flexShrink: 0,
+    color: "#334155",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  tireList: {
+    flex: 1,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 48,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF2F7",
+  },
+  cell: {
+    justifyContent: "center",
+    paddingRight: 10,
+  },
+  cellText: {
+    color: "#475569",
+    fontSize: 12,
+  },
+  brandColumn: {
+    width: 140,
+  },
+  modelColumn: {
+    width: 120,
+  },
+  sizeColumn: {
+    width: 100,
+  },
+  plyColumn: {
+    width: 80,
+  },
+  unitCostColumn: {
+    width: 110,
+  },
+  quantityColumn: {
+    width: 100,
+  },
+  stockColumn: {
+    width: 110,
+  },
+  currentCostColumn: {
+    width: 120,
+  },
+  statusColumn: {
+    width: 100,
+  },
+  actionsColumn: {
+    width: 140,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  statusBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  statusOutOfStock: {
+    backgroundColor: "#F1F5F9",
+  },
+  statusCritical: {
+    backgroundColor: "#FEE2E2",
+  },
+  statusText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  statusOutOfStockText: {
+    color: "#475569",
+  },
+  statusCriticalText: {
+    color: "#B91C1C",
+  },
+  statusLowText: {
+    color: "#A16207",
+  },
+  statusHealthyText: {
+    color: "#15803D",
+  },
+  statusLow: {
+    backgroundColor: "#FEF3C7",
+  },
+  statusHealthy: {
+    backgroundColor: "#E8F7EE",
+  },
+  editButton: {
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 7,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 8,
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 120,
+  },
+  emptyText: {
+    color: "#64748B",
+    fontSize: 13,
   },
 });
 
-export default TiresSreen;
+export default TiresScreen;

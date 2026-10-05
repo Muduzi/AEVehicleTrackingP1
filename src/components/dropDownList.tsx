@@ -9,6 +9,8 @@ interface DropDownListProps {
   style?: object;
   selectedValue?: any;
   onSelectItem?: (item: any) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 const DropDownList = ({
   title,
@@ -16,6 +18,8 @@ const DropDownList = ({
   style,
   selectedValue,
   onSelectItem,
+  onFocus,
+  onBlur,
 }: DropDownListProps) => {
   const [internalValue, setInternalValue] = useState<any>(selectedValue);
 
@@ -25,10 +29,14 @@ const DropDownList = ({
   }, [selectedValue]);
 
   return (
-    <View>
+    <View style={{ width: "100%" }}>
       <Picker
-        style={style}
-        selectedValue={internalValue}
+        style={[styles.picker, style]}
+        itemStyle={styles.pickerItem}
+        dropdownIconColor="#687780"
+        selectedValue={internalValue ?? ""}
+        onFocus={onFocus}
+        onBlur={onBlur}
         onValueChange={(item) => {
           setInternalValue(item);
           onSelectItem && onSelectItem(item);
@@ -38,11 +46,25 @@ const DropDownList = ({
           <Picker.Item
             key={item.value ?? index}
             label={item.label}
-            value={item.value}
+            value={item.value ?? ""}
+            color="#35464f"
           />
         ))}
       </Picker>
     </View>
   );
 };
+
+const styles = {
+  picker: {
+    color: "#35464f",
+    backgroundColor: "#ffffff",
+    fontSize: 14,
+  },
+  pickerItem: {
+    color: "#35464f",
+    fontSize: 14,
+  },
+};
+
 export default DropDownList;

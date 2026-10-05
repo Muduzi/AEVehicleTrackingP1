@@ -1,18 +1,14 @@
-import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
-import {
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useAuth } from "../context/authcontext";
+import { FormTextInput as TextInput } from "./formTextInput";
 
 const LoginForm = () => {
   const [formData, setFormData] = useState({ username: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<
+    "username" | "password" | null
+  >(null);
   const { login } = useAuth();
 
   const handleSubmit = async () => {
@@ -33,42 +29,36 @@ const LoginForm = () => {
     setShowPassword(!showPassword);
   };
 
-  const {
-    subContainer,
-    fieldText,
-    userNameInput,
-    passwordContainer,
-    passwordInput,
-    formButton,
-    formButtonText,
-  } = styles;
+  const { formContainer, textInput, fieldText, formButton, formButtonText } =
+    styles;
 
   return (
-    <View style={subContainer}>
-      <Text style={fieldText}>User Name</Text>
+    <View style={formContainer}>
+      <Text style={fieldText}>username</Text>
       <TextInput
-        style={userNameInput}
+        style={[textInput, focusedField === "username" && styles.inputFocused]}
         value={formData.username}
         onChangeText={(text) => handleOnchange("username", text)}
         placeholder="enter userName"
+        onFocus={() => setFocusedField("username")}
+        onBlur={() => setFocusedField(null)}
       />
-      <Text style={fieldText}>Password</Text>
-      <View style={passwordContainer}>
-        <TextInput
-          style={passwordInput}
-          value={formData.password}
-          onChangeText={(text) => handleOnchange("password", text)}
-          placeholder="enter password"
-          secureTextEntry={!showPassword}
-        />
-        <TouchableOpacity onPress={handleShowPassword}>
-          <Feather
-            name={showPassword ? "eye" : "eye-off"}
-            size={20}
-            color={showPassword ? "gray" : "#2B3856"}
-          />
-        </TouchableOpacity>
-      </View>
+      <Text style={fieldText}>
+        {/* <progress ></progress> */}
+        password
+      </Text>
+      <TextInput
+        style={[textInput, focusedField === "password" && styles.inputFocused]}
+        value={formData.password}
+        onChangeText={(text) => handleOnchange("password", text)}
+        placeholder="enter password"
+        secureTextEntry={!showPassword}
+        textContentType="password"
+        contextMenuHidden={true}
+        autoComplete="off"
+        onFocus={() => setFocusedField("password")}
+        onBlur={() => setFocusedField(null)}
+      />
       <TouchableOpacity onPress={handleSubmit} style={formButton}>
         <Text style={formButtonText}>Login</Text>
       </TouchableOpacity>
@@ -77,38 +67,61 @@ const LoginForm = () => {
 };
 
 const styles = StyleSheet.create({
-  subContainer: {
+  formContainer: {
+    flex: 1,
     alignSelf: "center",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-around",
+    position: "relative",
+    rowGap: 20,
     width: "100%",
-    height: "90%",
-    // backgroundColor: "cyan",
   },
 
-  fieldText: {
-    color: "#2B3856",
-    fontSize: 17,
+  formCotainer: {
+    flex: 1,
+    flexDirection: "column",
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    position: "relative",
+    rowGap: 15,
     width: "100%",
-    height: 20,
-    fontFamily: "Times New Roman",
-  },
-
-  userNameInput: {
-    width: "100%",
-    height: 35,
-    color: "#36454F",
-    fontSize: 14,
-    // fontFamily: "Times New Roman",
-    backgroundColor: "#f8f9fa",
-    borderColor: "transparent",
+    maxWidth: 450,
+    marginBottom: 25,
+    padding: 12,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
+    borderColor: "#E2E8F0",
     borderRadius: 10,
   },
 
+  fieldText: {
+    color: "#060c1aff",
+    fontSize: 15,
+    width: "100%",
+    height: 20,
+  },
+
+  titleText: {
+    fontSize: 14,
+  },
+
+  textInput: {
+    width: "100%",
+    height: 36,
+    color: "#3d474eff",
+    fontSize: 13,
+    backgroundColor: "#f8f9fa",
+    borderColor: "#d3dbe0",
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderRadius: 8,
+  },
+
   passwordContainer: {
-    alignItems: "center",
     flexDirection: "row",
+    alignItems: "center",
+    columnGap: 15,
     width: "100%",
     height: 35,
     backgroundColor: "#f8f9fa",
@@ -116,7 +129,7 @@ const styles = StyleSheet.create({
   },
 
   passwordInput: {
-    width: "92%",
+    width: "90%",
     height: 35,
     color: "#36454F",
     fontSize: 14,
@@ -139,7 +152,7 @@ const styles = StyleSheet.create({
     position: "relative",
     color: "white",
     paddingVertical: 7,
-    paddingHorizontal: 40,
+    paddingHorizontal: 30,
     backgroundColor: "#2B3856",
     borderRadius: 15,
     shadowColor: "#000",
@@ -147,11 +160,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    marginBottom: 10,
   },
 
   formButtonText: {
     color: "white",
-    fontSize: 13,
+    fontSize: 14,
   },
 });
 

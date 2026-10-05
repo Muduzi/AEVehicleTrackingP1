@@ -1,7 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import api from "../api";
 
 type Driver = {
@@ -44,7 +50,7 @@ const BatteriesDrawerScreen = () => {
       const response = await api.get(`/driver/by_user/${id}/`);
       setDriverDetails(response.data);
     } catch (error) {
-      console.error("Error fetching driver details:", error);
+      console.log(`Error fetching driver details: ${error}`);
     }
   };
 
@@ -87,7 +93,7 @@ const BatteriesDrawerScreen = () => {
       <TouchableOpacity
         style={backButton}
         onPress={() => {
-          router.push("/(tabs)/(tires)/tires");
+          router.push(`/(tabs)/batteries/batteries`);
         }}
       >
         <Feather name="arrow-left" size={18} color="#2B3856" />
@@ -120,7 +126,7 @@ const BatteriesDrawerScreen = () => {
         }}
       >
         <Feather name="battery" size={18} color="#2B3856" />
-        Batteries
+        <Text>Batteries</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[gotoButton, CurrentPage("/(tabs)/batteries/addBattery/[id]")]}
@@ -129,7 +135,7 @@ const BatteriesDrawerScreen = () => {
         }}
       >
         <Feather name="plus" size={18} color="#2B3856" />
-        Battery
+        <Text>Battery</Text>
       </TouchableOpacity>
     </View>
   );

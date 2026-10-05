@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "column",
     alignItems: "center",
-    justifyContent: "space-around",
+    justifyContent: "center",
     // rowGap: 30,
     backgroundColor: "#E4E6EB",
     // backgroundColor: "#f8f9fa",

@@ -8,7 +8,7 @@ const CreateCarScreen = () => {
   return (
     <SafeAreaProvider style={mainContainer}>
       <OpenDrawerButton title="New Vehicle Record" />
-      <CreateCarForm />
+      <CreateCarForm Id={0} Purpose="create" />
     </SafeAreaProvider>
   );
 };

@@ -1,7 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const ProjectsDrawerScreen = () => {
   const [searchItem, setSearchItem] = useState("");
@@ -65,13 +71,15 @@ const ProjectsDrawerScreen = () => {
           router.push("/(tabs)/(projects)/projects");
         }}
       >
-        <Feather name="tool" size={18} color="#2B3856" /> Projects
+        <Feather name="tool" size={18} color="#2B3856" />
+        <Text>Projects</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[gotoButton, CurrentPage("/addProject/")]}
         onPress={() => gotoAddProject()}
       >
-        <Feather name="plus" size={18} color="#2B3856" /> Project
+        <Feather name="plus" size={18} color="#2B3856" />
+        <Text>Project</Text>
       </TouchableOpacity>
     </View>
   );

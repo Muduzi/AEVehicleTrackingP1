@@ -1,7 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const SparePartCollectionDrawerScreen = () => {
   const [searchItem, setSearchItem] = useState("");
@@ -59,14 +65,16 @@ const SparePartCollectionDrawerScreen = () => {
           router.push("/collections");
         }}
       >
-        <Feather name="tool" size={18} color="#2B3856" /> Spare Parts Inventory
+        <Feather name="tool" size={18} color="#2B3856" />
+        <Text>Spare Parts Inventory</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={[gotoButton, CurrentPage("/sparePartCollection")]}
         onPress={() => router.push("/addCollection")}
       >
-        <Feather name="plus" size={18} color="#2B3856" /> Spare Part
+        <Feather name="plus" size={18} color="#2B3856" />
+        <Text>Spare Part Collection</Text>
       </TouchableOpacity>
     </View>
   );

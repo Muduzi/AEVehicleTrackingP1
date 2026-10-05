@@ -152,7 +152,7 @@ const DriverScreen = ({ ID }: { ID: number }) => {
       const response = await api.get(`/driver/by_user/${ID}`);
       setDriverData(response.data);
     } catch (error) {
-      console.error("Error fetching driver data:", error);
+      alert(`Error fetching driver data:": ${error}`);
     }
   };
 
@@ -161,7 +161,7 @@ const DriverScreen = ({ ID }: { ID: number }) => {
       const response = await api.get(`/car_details/this_car/${id}/`);
       setCarDetailsExtra(response.data);
     } catch (error) {
-      console.error("Error fetching car details:", error);
+      alert(`Error fetching car details:": ${error}`);
     }
   };
 
@@ -432,18 +432,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    justifyContent: "flex-start",
+    justifyContent: "center",
     columnGap: 20,
-    width: screenWidth * 0.9,
+    width: screenWidth * 0.6,
     height: "100%",
+    // backgroundColor: "white",
   },
 
   driverDetailsContainer: {
+    flex: 0.7,
     alignItems: "center",
     flexDirection: "column",
     rowGap: 10,
-    width: 330,
-    height: 500,
+    height: 600,
     backgroundColor: "#fff",
     padding: 10,
     borderRadius: 10,
@@ -456,8 +457,9 @@ const styles = StyleSheet.create({
 
   driverDetailProfile: {
     flex: 1.6,
-    width: 80,
-    borderRadius: 40,
+    width: 150,
+    alignSelf: "flex-start",
+    borderRadius: 10,
     backgroundColor: "#ccc",
   },
 
@@ -510,13 +512,12 @@ const styles = StyleSheet.create({
   },
 
   carDetailsContainer: {
+    flex: 1,
     alignItems: "center",
     flexDirection: "column",
     justifyContent: "flex-start",
     rowGap: 20,
-    minWidth: 600,
-    maxWidth: 700,
-    height: 500,
+    height: 600,
   },
   statsContainer: {
     flex: 0.2,

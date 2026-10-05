@@ -1,605 +1,521 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-
+import { useEffect, useState } from "react";
 import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    FlatList,
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { FlatList, ScrollView } from "react-native-gesture-handler";
 import api from "./api";
+import { FormTextInput as TextInput } from "./formTextInput";
 
 interface CollectionFormProps {
   ID: number;
   Purpose: string;
 }
 
-type Collection = {
-  manufacturer_id?: number;
-  manufacturer?: {
-    name?: string;
-    id?: number;
-  };
-  name?: string;
-  quantity?: number;
-  total_value?: number;
-  id?: number;
-  created_at?: string;
-};
-
-type CollectionForm = {
-  manufacturer?: {
-    name?: string;
-  };
-  name?: string;
-  quantity?: number;
-  total_value?: number;
-};
-
 type Manufacturer = {
-  id?: number;
-  name?: string;
+  id: number;
+  name: string;
 };
 
-const CollectionForm = ({ ID, Purpose }: CollectionFormProps) => {
-  const [collection, setCollection] = useState<Collection>({});
-  const [existingManufacturers] = useState<Manufacturer[]>([]);
-  const [existingModal, setExistingModal] = useState<boolean>(false);
-  const [addNewModal, setAddNewModal] = useState<boolean>(false);
-  const [searchItem, setSearchItem] = useState("");
-  const [searchInputOnFocus, setSearchInputOnFocus] = useState(false);
-  const [searchOnFocus, setSearchOnFocus] = useState<boolean>(false);
-  const [collectionForm, setCollectionForm] = useState<CollectionForm>({
-    manufacturer: {
-      name: "",
-    },
+type SparePartFields = {
+  part_number: string;
+  name: string;
+  description: string;
+  initial_quantity: number;
+  unit_cost: number;
+  measuring_unit?: string;
+  location?: string;
+  reorder_level?: number;
+};
+
+type FormValues = {
+  part_number: string;
+  name: string;
+  description: string;
+  initial_quantity: string;
+  unit_cost: string;
+  measuring_unit: string;
+  location: string;
+  reorder_level: string;
+};
+
+const CollectionForm = ({ Purpose }: CollectionFormProps) => {
+  const router = useRouter();
+  const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
+  const [selectedManufacturer, setSelectedManufacturer] =
+    useState<Manufacturer | null>(null);
+  const [manufacturerMode, setManufacturerMode] = useState<"existing" | "new">(
+    "existing",
+  );
+  const [manufacturerName, setManufacturerName] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const [showManufacturerPicker, setShowManufacturerPicker] = useState(false);
+  const [isLoadingManufacturers, setIsLoadingManufacturers] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [form, setForm] = useState<FormValues>({
+    part_number: "",
     name: "",
-    quantity: 0,
-    total_value: 0,
+    description: "",
+    initial_quantity: "0",
+    unit_cost: "0",
+    measuring_unit: "",
+    location: "",
+    reorder_level: "",
   });
 
-  const router = useRouter();
-
-  const handleOnchange = (text: string, fieldName: string) => {
-    if (fieldName === "manufacturer") {
-      setCollection((prev) => ({
-        ...prev,
-        manufacturer: { ...prev, [fieldName]: text },
-      }));
-
-      setCollectionForm((prev) => ({
-        ...prev,
-        manufacturer: { ...prev, [fieldName]: text },
-      }));
-    } else if (fieldName === "quantity" || fieldName === "total_value") {
-      const input = Number(text);
-
-      if (Number.isNaN(input)) {
-        // add styling for the input type is wrong
-
-        alert("Not Int /n Input should be integer values");
-      } else {
-        setCollection((prev) => ({
-          ...prev,
-          [fieldName]: input,
-        }));
-
-        setCollectionForm((prev) => ({
-          ...prev,
-          [fieldName]: input,
-        }));
+  useEffect(() => {
+    const loadManufacturers = async () => {
+      try {
+        const response = await api.get("/manufacturer/all_manufacturers/");
+        setManufacturers(Array.isArray(response.data) ? response.data : []);
+      } catch {
+        setManufacturers([]);
+      } finally {
+        setIsLoadingManufacturers(false);
       }
-    } else {
-      setCollection((prev) => ({ ...prev, [fieldName]: text }));
-    }
+    };
+
+    loadManufacturers();
+  }, []);
+
+  const updateField = (field: keyof FormValues, value: string) => {
+    setForm((previous) => ({ ...previous, [field]: value }));
+  };
+
+  const filteredManufacturers = manufacturers.filter((manufacturer) =>
+    manufacturer.name.toLowerCase().includes(searchText.trim().toLowerCase()),
+  );
+
+  const selectManufacturer = (manufacturer: Manufacturer) => {
+    setSelectedManufacturer(manufacturer);
+    setShowManufacturerPicker(false);
+    setSearchText("");
   };
 
   const handleSubmit = async () => {
-    // to manufacturer
-    // if manufacture already
-    // send with this manufacturers id
-    // else create the manufacturer
-    // send it with the newly created manufacturers id
-
-    // to collection
-    if (Purpose === "edit") {
-      // make api call to update car details
-    } else {
-      try {
-        console.log("collection", collectionForm);
-        const response = await api.post(
-          "/spare_part_collection",
-          collectionForm,
-        );
-        const response_: Collection = response.data;
-        setCollection(response_);
-        router.push("/(tabs)/(spare_parts)/collections");
-      } catch (error) {
-        alert(`failed to save this record :::: ${error}`);
-      }
+    if (!form.part_number.trim() || !form.name.trim()) {
+      alert("Enter a part number and spare part name.");
+      return;
     }
-  };
 
-  const handleSearch = () => {
-    alert(`search key: ${searchItem}`);
-  };
-  const setExisting = (status: boolean) => {
-    setExistingModal(status);
-  };
-  const setAddNew = (status: boolean) => {
-    setAddNewModal(status);
-  };
+    if (manufacturerMode === "existing" && !selectedManufacturer?.id) {
+      alert("Select a manufacturer.");
+      return;
+    }
 
-  const lookUpManufacturer = async (manufacturer: string) => {
+    if (manufacturerMode === "new" && !manufacturerName.trim()) {
+      alert("Enter a manufacturer name.");
+      return;
+    }
+
+    const sparePart: SparePartFields = {
+      part_number: form.part_number.trim(),
+      name: form.name.trim(),
+      description: form.description.trim(),
+      initial_quantity: Number(form.initial_quantity) || 0,
+      unit_cost: Number(form.unit_cost) || 0,
+      ...(form.measuring_unit.trim()
+        ? { measuring_unit: form.measuring_unit.trim() }
+        : {}),
+      ...(form.location.trim() ? { location: form.location.trim() } : {}),
+      ...(form.reorder_level.trim()
+        ? { reorder_level: Number(form.reorder_level) }
+        : {}),
+    };
+
+    setIsSaving(true);
     try {
-      const response = await api.post(`/manufacturer/${manufacturer}/`);
+      if (manufacturerMode === "existing") {
+        await api.post("/spare_part/", {
+          ...sparePart,
+          manufacturer_id: selectedManufacturer!.id,
+        });
+      } else {
+        await api.post("/spare_part/manufacturer_and_spare_part", {
+          ...sparePart,
+          manufacturer: { name: manufacturerName.trim() },
+        });
+      }
+
+      router.push("/(tabs)/(spare_parts)/collections");
     } catch (error) {
-      alert(`error : ${error}`);
+      alert(`Failed to save this spare part: ${error}`);
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const {
-    sectionContainer,
-    fieldContainer,
-    largeSectionContainer,
-    smallFieldContainer,
-    fieldText,
-    textInput,
-    sectionRow,
-    formButton,
-    submitButton,
-    submitButtonText,
-    normalButton,
-    normalButtonText,
-    existingOverlay,
-    selectExestingContainer,
-    closeButtonContainer,
-    closeButton,
-    searchInputContainer,
-    searchInput,
-    focusedSearchInput,
-    searchButton,
-    existingListContainer,
-    existingListItem,
-    addNewContainer,
-  } = styles;
-
-  const renderItem = ({ item }: { item: any }) => {
-    return (
-      <Pressable
-        onPress={() => handleOnchange(item.name, "manufacturer_name")}
-        style={existingListItem}
-      >
-        <Text>{item.name}</Text>
-      </Pressable>
-    );
-  };
+  const renderManufacturer = ({ item }: { item: Manufacturer }) => (
+    <Pressable
+      onPress={() => selectManufacturer(item)}
+      style={styles.manufacturerItem}
+    >
+      <Text style={styles.manufacturerName}>{item.name}</Text>
+      {selectedManufacturer?.id === item.id ? (
+        <Feather name="check" size={17} color="#2B3856" />
+      ) : null}
+    </Pressable>
+  );
 
   return (
-    <ScrollView contentContainerStyle={styles.subContainer}>
-      <View style={sectionContainer}>
-        <View style={fieldContainer}>
-          <View style={sectionRow}>
-            <Text style={fieldText}>Manufacturer</Text>
-            {addNewModal ? (
-              <Pressable onPress={() => setAddNew(false)} style={closeButton}>
-                <Feather name="x" size={18} color={"#2B3856"} />
-              </Pressable>
-            ) : (
-              ""
-            )}
-          </View>
-          {addNewModal ? (
-            <View style={sectionRow}>
-              <TextInput
-                style={textInput}
-                value={collection?.manufacturer?.name}
-                // multiline={true}
-                // numberOfLines={5}
-                onChangeText={(text) => handleOnchange(text, "manufacturer")}
-                placeholder="manufacturer name_"
-              />
-            </View>
-          ) : (
-            <View style={sectionRow}>
-              <TouchableOpacity
-                onPress={() => setExisting(true)}
-                style={[formButton, normalButton]}
-              >
-                <Feather name="search" size={17} color={"#2B3856"} />
-                <Text style={normalButtonText}>Existing</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setAddNew(true)}
-                style={[formButton, normalButton]}
-              >
-                <Feather name="plus" size={17} color={"#2B3856"} />
-                <Text style={normalButtonText}>Add New</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+    <ScrollView
+      style={styles.page}
+      contentContainerStyle={styles.pageContent}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.card}>
+        <View style={styles.header}>
+          <Text style={styles.title}>
+            {Purpose === "edit" ? "Edit Spare Part" : "Add Spare Part"}
+          </Text>
+          <Text style={styles.subtitle}>
+            Add a part under an existing or new manufacturer.
+          </Text>
         </View>
-        <View style={fieldContainer}>
-          <Text style={fieldText}>SparePart</Text>
-          <TextInput
-            style={textInput}
-            value={collection?.name}
-            // multiline={true}
-            // numberOfLines={5}
-            onChangeText={(text) => handleOnchange(text, "name")}
-            placeholder="spare part name"
-          />
-        </View>
-      </View>
-      <View style={[sectionContainer, largeSectionContainer]}>
-        <View style={[fieldContainer, smallFieldContainer]}>
-          <Text style={fieldText}>Quantity</Text>
-          <TextInput
-            value={collection.quantity?.toString()}
-            onChangeText={(text) => handleOnchange(text, "quantity")}
-            placeholder="quantity"
-            style={textInput}
-          />
-        </View>
-        <View style={[fieldContainer, smallFieldContainer]}>
-          <Text style={fieldText}>Total Value</Text>
-          <TextInput
-            value={collection.total_value?.toString()}
-            onChangeText={(text) => handleOnchange(text, "total_value")}
-            placeholder="total value"
-            style={textInput}
-          />
-        </View>
-      </View>
 
-      <TouchableOpacity
-        onPress={() => handleSubmit()}
-        style={[formButton, submitButton]}
-      >
-        <Text style={submitButtonText}>
-          {Purpose === "edit" ? "Update" : "Add Car"}
-        </Text>
-      </TouchableOpacity>
-
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={existingModal}
-        onRequestClose={() => setExisting(false)}
-      >
-        <View style={existingOverlay}>
-          <View style={closeButtonContainer}>
-            <Pressable onPress={() => setExisting(false)} style={closeButton}>
-              <Feather name="x" size={18} color={"#2B3856"} />
-            </Pressable>
-          </View>
-
-          <View style={selectExestingContainer}>
-            <View style={searchInputContainer}>
-              <TextInput
-                value={searchItem}
-                style={[
-                  searchInput,
-                  searchInputOnFocus
-                    ? focusedSearchInput
-                    : { borderColor: "gray" },
-                ]}
-                onChangeText={(text) => {
-                  setSearchItem(text);
-                }}
-                onFocus={() => {
-                  setSearchInputOnFocus(true);
-                  console.log("carsDrawer: search input focused");
-                }}
-                onBlur={() => {
-                  setSearchInputOnFocus(false);
-                  console.log("carsDrawer: search input blurred");
-                }}
-                placeholder="search"
-                onEndEditing={() => {
-                  lookUpManufacturer(searchItem);
-                }}
-              />
-              <TouchableOpacity
-                onPress={() => lookUpManufacturer(searchItem)}
-                style={searchButton}
-              >
-                <Feather name="search" size={18} color="#2B3856" />
-              </TouchableOpacity>
-            </View>
-            <View style={existingListContainer}>
-              <FlatList
-                data={existingManufacturers}
-                renderItem={renderItem}
-                keyExtractor={(item) =>
-                  item.id?.toString() || String(Math.random())
-                }
-              />
-            </View>
-          </View>
+        <Text style={styles.label}>Manufacturer</Text>
+        <View style={styles.modeRow}>
+          <TouchableOpacity
+            onPress={() => setManufacturerMode("existing")}
+            style={[
+              styles.modeButton,
+              manufacturerMode === "existing" && styles.modeButtonSelected,
+            ]}
+            activeOpacity={0.8}
+          >
+            <Feather
+              name="search"
+              size={15}
+              color={manufacturerMode === "existing" ? "#FFFFFF" : "#2B3856"}
+            />
+            <Text
+              style={[
+                styles.modeButtonText,
+                manufacturerMode === "existing" &&
+                  styles.modeButtonTextSelected,
+              ]}
+            >
+              Select existing
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setManufacturerMode("new")}
+            style={[
+              styles.modeButton,
+              manufacturerMode === "new" && styles.modeButtonSelected,
+            ]}
+            activeOpacity={0.8}
+          >
+            <Feather
+              name="plus"
+              size={15}
+              color={manufacturerMode === "new" ? "#FFFFFF" : "#2B3856"}
+            />
+            <Text
+              style={[
+                styles.modeButtonText,
+                manufacturerMode === "new" && styles.modeButtonTextSelected,
+              ]}
+            >
+              Create new
+            </Text>
+          </TouchableOpacity>
         </View>
-      </Modal>
-      {/* <Modal
-        animationType="fade"
-        transparent={true}
-        visible={addNewModal}
-        onRequestClose={() => setAddNew(false)}
-      >
-        <View style={existingOverlay}>
-          <View style={closeButtonContainer}>
-            <Pressable onPress={() => setAddNew(false)} style={closeButton}>
-              <Feather name="x" size={18} color={"#2B3856"} />
-            </Pressable>
-          </View>
-          <View style={fieldContainer}>
-            <Text style={fieldText}>Name</Text>
+
+        {manufacturerMode === "existing" ? (
+          <TouchableOpacity
+            onPress={() => setShowManufacturerPicker(true)}
+            style={styles.manufacturerSelect}
+            activeOpacity={0.8}
+          >
+            <Text
+              style={[
+                styles.manufacturerSelectText,
+                !selectedManufacturer && styles.placeholder,
+              ]}
+              numberOfLines={1}
+            >
+              {selectedManufacturer?.name ?? "Choose a manufacturer"}
+            </Text>
+            <Feather name="chevron-down" size={18} color="#64748B" />
+          </TouchableOpacity>
+        ) : (
+          <TextInput
+            style={styles.input}
+            value={manufacturerName}
+            onChangeText={setManufacturerName}
+            placeholder="New manufacturer name"
+          />
+        )}
+
+        <View style={styles.fields}>
+          <View style={styles.field}>
+            <Text style={styles.label}>Part number</Text>
             <TextInput
-              style={textInput}
-              value={collection?.name}
-              // multiline={true}
-              // numberOfLines={5}
-              onChangeText={(text) => handleOnchange(text, "name")}
-              placeholder="name"
+              style={styles.input}
+              value={form.part_number}
+              onChangeText={(value) => updateField("part_number", value)}
+              placeholder="Enter part number"
+            />
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Spare part name</Text>
+            <TextInput
+              style={styles.input}
+              value={form.name}
+              onChangeText={(value) => updateField("name", value)}
+              placeholder="Enter spare part name"
+            />
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              style={[styles.input, styles.descriptionInput]}
+              value={form.description}
+              onChangeText={(value) => updateField("description", value)}
+              placeholder="Optional description"
+              multiline
+              textAlignVertical="top"
+            />
+          </View>
+          <View style={[styles.fieldRow, styles.quantityRow]}>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.label}>Initial quantity</Text>
+              <TextInput
+                style={styles.input}
+                value={form.initial_quantity}
+                onChangeText={(value) => updateField("initial_quantity", value)}
+                placeholder="0"
+                keyboardType="numeric"
+              />
+            </View>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.label}>Unit cost</Text>
+              <TextInput
+                style={styles.input}
+                value={form.unit_cost}
+                onChangeText={(value) => updateField("unit_cost", value)}
+                placeholder="0"
+                keyboardType="numeric"
+              />
+            </View>
+          </View>
+          <View style={styles.fieldRow}>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.label}>Measuring unit (optional)</Text>
+              <TextInput
+                style={styles.input}
+                value={form.measuring_unit}
+                onChangeText={(value) => updateField("measuring_unit", value)}
+                placeholder="e.g. piece"
+              />
+            </View>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.label}>Reorder level (optional)</Text>
+              <TextInput
+                style={styles.input}
+                value={form.reorder_level}
+                onChangeText={(value) => updateField("reorder_level", value)}
+                placeholder="0"
+                keyboardType="numeric"
+              />
+            </View>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Location (optional)</Text>
+            <TextInput
+              style={styles.input}
+              value={form.location}
+              onChangeText={(value) => updateField("location", value)}
+              placeholder="Storage location"
             />
           </View>
         </View>
-      </Modal> */}
+
+        <TouchableOpacity
+          onPress={handleSubmit}
+          style={styles.submitButton}
+          activeOpacity={0.85}
+          disabled={isSaving}
+        >
+          <Text style={styles.submitButtonText}>
+            {isSaving ? "Saving..." : "Save spare part"}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <Modal
+        visible={showManufacturerPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowManufacturerPicker(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.manufacturerModal}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select manufacturer</Text>
+              <TouchableOpacity
+                onPress={() => setShowManufacturerPicker(false)}
+                accessibilityLabel="Close manufacturer list"
+              >
+                <Feather name="x" size={20} color="#475569" />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              style={styles.input}
+              value={searchText}
+              onChangeText={setSearchText}
+              placeholder="Search manufacturers"
+            />
+            {isLoadingManufacturers ? (
+              <Text style={styles.emptyText}>Loading manufacturers...</Text>
+            ) : (
+              <FlatList
+                data={filteredManufacturers}
+                renderItem={renderManufacturer}
+                keyExtractor={(item) => item.id.toString()}
+                keyboardShouldPersistTaps="handled"
+                ListEmptyComponent={
+                  <Text style={styles.emptyText}>No manufacturers found.</Text>
+                }
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  subContainer: {
+  page: {
     flex: 1,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    rowGap: 10,
-    width: 400,
+    width: "100%",
     backgroundColor: "transparent",
   },
-
-  sectionContainer: {
-    flex: 0.37,
-    flexDirection: "column",
-    justifyContent: "space-evenly",
-    rowGap: 5,
+  pageContent: { alignItems: "center", padding: 12 },
+  card: {
     width: "100%",
-    height: "auto",
-    paddingHorizontal: 5,
-    paddingVertical: 0,
-    borderRadius: 10,
-    backgroundColor: "white",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-
-  sectionRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    width: "100%",
-    height: 28,
-    borderRadius: 10,
-    padding: 0,
-  },
-
-  fieldContainer: {
-    flexDirection: "column",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    width: "100%",
-    height: 80,
-    padding: 5,
-    borderRadius: 10,
-    backgroundColor: "white",
-  },
-
-  largeSectionContainer: {
-    flex: 0.2,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    backgroundColor: "white",
-  },
-  smallFieldContainer: {
-    width: "49%",
-  },
-
-  fieldText: {
-    flex: 1,
-    color: "#060c1aff",
-    fontSize: 14,
-    fontWeight: 400,
-    width: "100%",
-    height: 20,
-  },
-
-  titleText: {
-    fontSize: 14,
-    fontWeight: 400,
-  },
-
-  textInput: {
-    textAlign: "left",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    width: "100%",
-    minHeight: 30,
-    maxHeight: "auto",
-    color: "#3d474eff",
-    fontSize: 13,
-    backgroundColor: "#f8f9fa",
-    borderColor: "transparent",
+    maxWidth: 560,
+    padding: 16,
+    gap: 10,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
+    borderColor: "#E2E8F0",
     borderRadius: 10,
   },
-
-  formButton: {
-    flexDirection: "row",
-    alignSelf: "center",
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-    textAlignVertical: "center",
-    borderRadius: 15,
+  header: {
+    paddingBottom: 12,
+    marginBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF2F7",
   },
-
-  submitButton: {
-    width: "auto",
-    paddingVertical: 5,
-    paddingHorizontal: 30,
-    backgroundColor: "black",
-    marginTop: 5,
-    marginBottom: 15,
-  },
-
-  submitButtonText: {
-    color: "white",
+  title: { color: "#2B3856", fontSize: 19, fontWeight: "700" },
+  subtitle: { marginTop: 4, color: "#64748B", fontSize: 12 },
+  label: {
+    marginBottom: 8,
+    color: "#334155",
     fontSize: 13,
-    marginBottom: 2,
+    lineHeight: 18,
+    fontWeight: "600",
   },
-
-  normalButton: {
-    width: "40%",
-    height: "100%",
-    paddingVertical: 5,
-    paddingHorizontal: 5,
-    backgroundColor: "#E4E6EB",
-    borderColor: "#2B3856",
-  },
-
-  normalButtonText: {
-    color: "#2B3856",
-    fontSize: 13,
-    fontWeight: 400,
-    marginBottom: 2,
-  },
-
-  existingOverlay: {
+  modeRow: { flexDirection: "row", gap: 8, marginBottom: 4 },
+  modeButton: {
     flex: 1,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    backgroundColor: "#eceff5",
-  },
-
-  selectExestingContainer: {
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: 450,
-    height: 500,
-    marginTop: 50,
-    backgroundColor: "white",
-    borderRadius: 10,
-  },
-  addNewContainer: {
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: 450,
-    height: 500,
-    marginTop: 50,
-    backgroundColor: "white",
-    borderRadius: 10,
-  },
-
-  closeButtonContainer: {
-    alignItems: "flex-end",
-    position: "relative",
-    width: "98%",
-    height: "auto",
-    marginTop: 5,
-    backgroundColor: "transparent",
-  },
-  closeButton: {
+    minHeight: 40,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
-    width: "auto",
-    height: "auto",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    marginLeft: 10,
-    backgroundColor: "transprent",
-    borderRadius: 10,
+    gap: 6,
+    paddingHorizontal: 8,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 8,
   },
-  searchInputContainer: {
+  modeButtonSelected: { backgroundColor: "#2B3856" },
+  modeButtonText: { color: "#2B3856", fontSize: 12, fontWeight: "600" },
+  modeButtonTextSelected: { color: "#FFFFFF" },
+  manufacturerSelect: {
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    columnGap: 5,
-    width: "90%",
-    height: 40,
-    padding: 5,
-    marginTop: 10,
-    backgroundColor: "#f8f9fa",
-    borderRadius: 10,
+    paddingHorizontal: 10,
+    backgroundColor: "#F8F9FA",
+    borderWidth: 1,
+    borderColor: "#D3DBE0",
+    borderRadius: 8,
   },
-
-  searchInput: {
-    flex: 1,
-    height: 25,
-    fontSize: 15,
-    color: "#2B3856",
-    backgroundColor: "transparent",
-    borderColor: "#c6c8cc",
-    borderWidth: 0,
-    borderBottomWidth: 1,
-    marginLeft: 10,
-    borderTopLeftRadius: 5,
-    borderBottomLeftRadius: 5,
+  manufacturerSelectText: { flex: 1, color: "#334155", fontSize: 13 },
+  placeholder: { color: "#94A3B8" },
+  fields: { gap: 14, marginTop: 8 },
+  field: { flex: 1 },
+  fieldRow: { flexDirection: "row", gap: 12, marginBottom: 4 },
+  quantityRow: { marginTop: 10 },
+  fieldHalf: { flex: 1, minWidth: 0 },
+  input: {
+    width: "100%",
+    minHeight: 44,
+    paddingHorizontal: 10,
+    color: "#334155",
+    fontSize: 13,
+    backgroundColor: "#F8F9FA",
+    borderWidth: 1,
+    borderColor: "#D3DBE0",
+    borderRadius: 8,
   },
-
-  focusedSearchInput: {
-    borderColor: "#2B3856",
-    borderWidth: 2,
-    backgroundColor: "#ffffff",
-    borderTopLeftRadius: 5,
-    borderBottomLeftRadius: 5,
-    paddingHorizontal: 6,
-  },
-
-  searchButton: {
-    flex: 0.1,
+  descriptionInput: { minHeight: 72, paddingVertical: 8 },
+  submitButton: {
+    minHeight: 42,
     alignItems: "center",
     justifyContent: "center",
-    height: 25,
-    backgroundColor: "transparent",
-    padding: 2,
-    borderRadius: 40,
+    alignSelf: "center",
+    marginTop: 6,
+    paddingHorizontal: 20,
+    backgroundColor: "#2B3856",
+    borderRadius: 8,
   },
-
-  existingListContainer: {
+  submitButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
+  modalOverlay: {
     flex: 1,
-    flexDirection: "column",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    rowGap: 5,
-    width: "100%",
-    // backgroundColor: "green",
-  },
-  existingListItem: {
     alignItems: "center",
-    justifyContent: "flex-start",
-    columnGap: 5,
+    justifyContent: "center",
+    padding: 16,
+    backgroundColor: "rgba(15, 23, 42, 0.45)",
+  },
+  manufacturerModal: {
     width: "100%",
-    height: 20,
-    marginVertical: 2,
+    maxWidth: 420,
+    maxHeight: 560,
+    padding: 14,
+    gap: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
   },
-  existingListItemText: {
-    width: "auto",
-    height: "auto",
-    color: "#2B3856",
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
+  modalTitle: { color: "#2B3856", fontSize: 16, fontWeight: "700" },
+  manufacturerItem: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF2F7",
+  },
+  manufacturerName: { color: "#334155", fontSize: 13 },
+  emptyText: { paddingVertical: 16, color: "#64748B", fontSize: 13 },
 });
 
 export default CollectionForm;

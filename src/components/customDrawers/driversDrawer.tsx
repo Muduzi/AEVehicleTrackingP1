@@ -1,7 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const DriversDrawerScreen = () => {
   const [searchItem, setSearchItem] = useState("");
@@ -65,13 +71,15 @@ const DriversDrawerScreen = () => {
           router.push("/(tabs)/(drivers)/drivers");
         }}
       >
-        <Feather name="users" size={18} color="#2B3856" /> Drivers
+        <Feather name="users" size={18} color="#2B3856" />
+        <Text>Drivers</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[gotoButton, CurrentPage("/(tabs)/(drivers)/addDriver")]}
         onPress={() => gotoAddDriver()}
       >
-        <Feather name="plus" size={18} color="#2B3856" /> Add Driver
+        <Feather name="plus" size={18} color="#2B3856" />
+        <Text>Add Driver</Text>
       </TouchableOpacity>
     </View>
   );

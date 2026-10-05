@@ -1,11 +1,5 @@
 import { useRouter } from "expo-router";
-import {
-    Platform,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import LoginForm from "../../components/loginForm";
 
@@ -15,7 +9,7 @@ const LoginScreen = () => {
   const {
     mainContainer,
     titleText,
-    formContainer,
+    subContainer,
     goToSignUp,
     goToSignUpText,
     goToSignUpButton,
@@ -23,8 +17,8 @@ const LoginScreen = () => {
   } = styles;
   return (
     <SafeAreaProvider style={mainContainer}>
-      <Text style={titleText}>Enter Login Credentials</Text>
-      <View style={formContainer}>
+      <View style={subContainer}>
+        <Text style={titleText}>Login</Text>
         <LoginForm />
         <View style={goToSignUp}>
           <Text style={goToSignUpText}>Dont have an account</Text>
@@ -43,14 +37,20 @@ const LoginScreen = () => {
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
+    flexDirection: "column",
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#E4E6EB",
-  },
-  formContainer: {
-    alignSelf: "center",
-    alignItems: "flex-start",
     justifyContent: "space-around",
+    // rowGap: 30,
+    backgroundColor: "#E4E6EB",
+    // backgroundColor: '#f8f9fa'
+  },
+
+  subContainer: {
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "space-around",
+    width: 450,
+    height: 350,
     marginTop: 50,
     backgroundColor: "white",
     borderRadius: 30,
@@ -59,25 +59,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    ...Platform.select({
-      ios: {
-        width: "50%",
-      },
-      windows: {
-        width: "50%",
-      },
-      web: {
-        width: "35%",
-        height: 330,
-        ...Platform.select({
-          windows: {
-            width: "50%",
-          },
-        }),
-      },
-    }),
-
-    padding: 10,
+    padding: 20,
   },
 
   titleText: {

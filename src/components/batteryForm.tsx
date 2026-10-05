@@ -4,26 +4,27 @@ import {
   FlatList,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import api from "./api";
 import DropDownList from "./dropDownList";
+import { FormTextInput as TextInput } from "./formTextInput";
 
 type BatteryFormData = {
-  serial_number?: string;
-  manufacturer_id?: number;
-  model?: string;
-  currency?: string;
-  cost?: number;
-  voltage_unit?: string;
-  voltage?: number;
-  capacity_unit?: string;
-  capacity?: number;
-  status?: string;
+  manufacturer_id: number;
+  serial_number: string;
+  model: string;
+  currency: string;
+  cost: number;
+  voltage_unit: string;
+  voltage: number;
+  capacity_unit: string;
+  capacity: number;
+  status: string;
 };
 
 type Manufacturer = {
@@ -49,102 +50,100 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     capacity: 0,
     status: "",
   });
-  const [date, setDate] = useState(new Date());
-  const [isLoading, setIsLoading] = useState(true);
-  const [existingManufacturers] = useState<Manufacturer[]>([]);
   const [existingModal, setExistingModal] = useState<boolean>(false);
   const [addNewModal, setAddNewModal] = useState<boolean>(false);
   const [searchItem, setSearchItem] = useState("");
-  const [searchInputOnFocus, setSearchInputOnFocus] = useState(false);
-
-  const getBattery = async () => {
-    try {
-      const response = await api.get(`/battery/${Id}`);
-      setFormData({
-        serial_number: response.data?.serial_number,
-        manufacturer_id: response.data?.manufacturer?.id,
-        model: response.data?.model,
-        currency: response.data?.currency,
-        cost: response.data?.cost,
-        voltage_unit: response.data?.voltage_unit,
-        voltage: response.data?.voltage,
-        capacity_unit: response.data?.capacity_unit,
-        capacity: response.data?.capacity,
-        status: response.data?.status,
-      });
-      if (response.data?.manufacturer) {
-        setSelectedManufacturer(response.data.manufacturer);
-      }
-      setIsLoading(false);
-    } catch (error) {
-      console.error("Error fetching battery data:", error);
-      setIsLoading(false);
-    }
-  };
-  const thisManufacture = (id: number) => {
-    const selected = manufacturers.find(
-      (manufacturer) => manufacturer.id === id,
-    );
-  };
-
-  const getManufacturers = async () => {
-    try {
-      const response = await api.get("/manufacturers/all_manufacturers");
-      setManufacturers(response.data);
-    } catch (error) {
-      console.error("Error fetching manufacturers:", error);
-    }
-  };
 
   useEffect(() => {
-    getManufacturers();
-    if (Id) {
-      getBattery();
-    }
+    const loadData = async () => {
+      let availableManufacturers: Manufacturer[] = [];
+      try {
+        const response = await api.get("/manufacturers/all_manufacturers");
+        availableManufacturers = Array.isArray(response.data)
+          ? response.data
+          : [];
+        setManufacturers(availableManufacturers);
+      } catch (error) {
+        alert(`Error fetching manufacturers: ${error}`);
+      }
+
+      if (!Id) return;
+
+      try {
+        const response = await api.get(`/batteries/by_id/${Id}`);
+        const battery = response.data;
+        const manufacturerId = Number(
+          battery?.manufacturer?.id ?? battery?.manufacturer_id ?? 0,
+        );
+        setFormData({
+          serial_number: battery?.serial_number ?? "",
+          manufacturer_id: manufacturerId,
+          model: battery?.model ?? "",
+          currency: battery?.currency ?? "",
+          cost: battery?.cost ?? 0,
+          voltage_unit: battery?.voltage_unit ?? "",
+          voltage: battery?.voltage ?? 0,
+          capacity_unit: battery?.capacity_unit ?? "",
+          capacity: battery?.capacity ?? 0,
+          status: battery?.status ?? "In-Stock",
+        });
+        setSelectedManufacturer(
+          battery?.manufacturer ??
+            availableManufacturers.find(
+              (manufacturer) => manufacturer.id === manufacturerId,
+            ) ??
+            null,
+        );
+      } catch (error) {
+        alert(`Error fetching battery data: ${error}`);
+      }
+    };
+
+    loadData();
   }, [Id]);
 
-  const lookUpManufacturer = async (manufacturer: string) => {
-    try {
-      const response = await api.post(`/manufacturer/${manufacturer}/`);
-    } catch (error) {
-      console.log(`error ::::: ${error}`);
-    }
-  };
-
-  const manufacturerOptions = manufacturers.map((manufacturer) => ({
-    label: manufacturer.name || "",
-    value: manufacturer.id || 0,
-  }));
-
-  const handleManufacturerChange = (value: any) => {
-    setFormData((prev) => ({ ...prev, manufacturer_id: value }));
+  const handleManufacturerChange = (value: number | string) => {
+    const manufacturerId = Number(value);
+    setFormData((prev) => ({ ...prev, manufacturer_id: manufacturerId }));
     const selected =
-      manufacturers.find((manufacturer) => manufacturer.id === value) || null;
+      manufacturers.find(
+        (manufacturer) => manufacturer.id === manufacturerId,
+      ) || null;
     setSelectedManufacturer(selected);
   };
 
-  const submitNewManufacturer = async (manufaturerName: string) => {
+  const handleManufacturerNameChange = (name: string) => {
+    setSelectedManufacturer((previous) => {
+      if (previous) {
+        return { ...previous, name };
+      }
+      return { name };
+    });
+  };
+
+  const submitNewManufacturer = async (manufacturerName: string) => {
     try {
       const response = await api.post("/manufacturer", {
-        name: manufaturerName,
+        name: manufacturerName,
       });
-      setSelectedManufacturer(response.data);
-      setFormData((prev) => ({ ...prev, manufacturer_id: response.data.id }));
-      alert("new manufacturer recorded");
-      return response.data.id;
+      const manufacturer = response.data as Manufacturer;
+      if (manufacturer.id == null) {
+        throw new Error("Manufacturer response did not include an ID.");
+      }
+      setManufacturers((previous) => [...previous, manufacturer]);
+      setSelectedManufacturer(manufacturer);
+      setFormData((previous) => ({
+        ...previous,
+        manufacturer_id: manufacturer.id ?? 0,
+      }));
+      return manufacturer.id;
     } catch (error) {
-      alert(`error submitting manufacturer${error}`);
-      throw error; // Re-throw to handle in caller
+      alert(`Error submitting manufacturer: ${error}`);
+      throw error;
     }
   };
 
-  const handleOnchange = (name: string, value: string) => {
-    if (name === "manufacturer") {
-      setSelectedManufacturer((prev) => ({ ...prev, name: value }));
-      return;
-    }
-
-    // Convert numeric fields to numbers
+  const handleOnchange = (name: keyof BatteryFormData, value: string) => {
     const numericFields = ["cost", "voltage", "capacity"];
     const convertedValue = numericFields.includes(name)
       ? Number(value) || 0
@@ -153,48 +152,50 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     setFormData((prev) => ({ ...prev, [name]: convertedValue }));
   };
 
-  const handleDateOnchange = (event: any, selectedDate?: Date) => {
-    const currentDate = selectedDate || date;
-    setDate(currentDate);
-    setFormData((prev) => ({
-      ...prev,
-      installation_date: currentDate.toISOString().split("T")[0],
-    }));
-  };
-
   const handleSubmit = async () => {
-    let manufacturerId = selectedManufacturer?.id;
-    if (!manufacturerId && selectedManufacturer?.name) {
-      manufacturerId = await submitNewManufacturer(selectedManufacturer.name);
-    }
-    const dataToSubmit = {
-      ...formData,
-      manufacturer_id: manufacturerId,
-    };
-    console.log("Submitting form with data:", JSON.stringify(dataToSubmit));
     try {
+      let manufacturerId = selectedManufacturer?.id;
+      if (!manufacturerId && selectedManufacturer?.name?.trim()) {
+        manufacturerId = await submitNewManufacturer(
+          selectedManufacturer.name.trim(),
+        );
+      }
+      if (!manufacturerId) {
+        alert("Select an existing manufacturer or enter a new one.");
+        return;
+      }
+      const dataToSubmit = {
+        ...formData,
+        manufacturer_id: manufacturerId,
+      };
+
       if (Purpose === "edit") {
         await api.patch(`/batteries/${Id}/`, dataToSubmit);
         alert("Battery updated successfully!");
       }
-      if (Purpose === "add") {
+      if (Purpose === "create") {
         await api.post("/batteries", dataToSubmit);
         alert("Battery created successfully!");
       }
     } catch (error) {
-      console.error("Error submitting battery data:", error);
+      alert(`Error submitting battery data:" ${error}`);
       alert("An error occurred while submitting the form. Please try again.");
     }
   };
 
-  const handleSearch = () => {
-    console.log(`search key: ${searchItem}`);
-  };
+  const filteredManufacturers = manufacturers.filter((manufacturer) =>
+    manufacturer.name?.toLowerCase().includes(searchItem.trim().toLowerCase()),
+  );
   const setExisting = (status: boolean) => {
     setExistingModal(status);
+    if (!status) setSearchItem("");
   };
   const setAddNew = (status: boolean) => {
     setAddNewModal(status);
+    if (status) {
+      setSelectedManufacturer({ name: "" });
+      setFormData((previous) => ({ ...previous, manufacturer_id: 0 }));
+    }
   };
 
   const statusOptions = [
@@ -207,8 +208,6 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     subContainer,
     sectionContainer,
     fieldContainer,
-    largeSectionContainer,
-    smallFieldContainer,
     fieldText,
     textInput,
     sectionRow,
@@ -219,33 +218,41 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     normalButtonText,
     existingOverlay,
     selectExestingContainer,
-    closeButtonContainer,
     closeButton,
+    modalHeader,
+    modalTitle,
+    emptyText,
     searchInputContainer,
     searchInput,
-    focusedSearchInput,
-    searchButton,
     existingListContainer,
     existingListItem,
-    addNewContainer,
   } = styles;
 
-  const renderItem = ({ item }: { item: any }) => {
+  const renderItem = ({ item }: { item: Manufacturer }) => {
     return (
       <Pressable
         onPress={() => {
-          handleManufacturerChange(item.id);
+          if (item.id != null) handleManufacturerChange(item.id);
           setExisting(false);
         }}
         style={existingListItem}
+        accessibilityRole="button"
+        accessibilityLabel={`Select ${item.name ?? "manufacturer"}`}
       >
         <Text>{item.name}</Text>
+        {selectedManufacturer?.id === item.id ? (
+          <Feather name="check" size={17} color="#2B3856" />
+        ) : null}
       </Pressable>
     );
   };
 
   return (
-    <View style={subContainer}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={subContainer}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={sectionContainer}>
         <View style={fieldContainer}>
           <Text style={fieldText}>Serial Number</Text>
@@ -272,9 +279,7 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
               <TextInput
                 style={textInput}
                 value={selectedManufacturer?.name}
-                // multiline={true}
-                // numberOfLines={5}
-                onChangeText={(text) => handleOnchange("manufacturer", text)}
+                onChangeText={handleManufacturerNameChange}
                 placeholder="manufacturer name_"
               />
             </View>
@@ -285,7 +290,9 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
                 style={[formButton, normalButton]}
               >
                 <Feather name="search" size={17} color={"#2B3856"} />
-                <Text style={normalButtonText}>Existing</Text>
+                <Text style={normalButtonText} numberOfLines={1}>
+                  {selectedManufacturer?.name || "Existing"}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setAddNew(true)}
@@ -315,7 +322,7 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
             items={statusOptions}
             selectedValue={formData?.status}
             onSelectItem={(value) => handleOnchange("status", value)}
-            style={[textInput, { width: "auto", minHeight: 30, zIndex: 20 }]}
+            style={[textInput, { width: "100%", minHeight: 30, zIndex: 20 }]}
           />
         </View>
       </View>
@@ -381,57 +388,45 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
         </View>
       </View>
       <Modal
-        animationType="slide"
-        transparent={true}
+        animationType="fade"
+        transparent
         visible={existingModal}
         onRequestClose={() => setExisting(false)}
       >
         <View style={existingOverlay}>
-          <View style={closeButtonContainer}>
-            <Pressable onPress={() => setExisting(false)} style={closeButton}>
-              <Feather name="x" size={18} color={"#2B3856"} />
-            </Pressable>
-          </View>
-
           <View style={selectExestingContainer}>
+            <View style={modalHeader}>
+              <Text style={modalTitle}>Select manufacturer</Text>
+              <Pressable
+                onPress={() => setExisting(false)}
+                style={closeButton}
+                accessibilityRole="button"
+                accessibilityLabel="Close manufacturer list"
+              >
+                <Feather name="x" size={20} color="#475569" />
+              </Pressable>
+            </View>
             <View style={searchInputContainer}>
+              <Feather name="search" size={17} color="#64748B" />
               <TextInput
                 value={searchItem}
-                style={[
-                  searchInput,
-                  searchInputOnFocus
-                    ? focusedSearchInput
-                    : { borderColor: "gray" },
-                ]}
-                onChangeText={(text) => {
-                  setSearchItem(text);
-                }}
-                onFocus={() => {
-                  setSearchInputOnFocus(true);
-                  console.log("carsDrawer: search input focused");
-                }}
-                onBlur={() => {
-                  setSearchInputOnFocus(false);
-                  console.log("carsDrawer: search input blurred");
-                }}
-                placeholder="search"
-                onEndEditing={() => {
-                  lookUpManufacturer(searchItem);
-                }}
+                style={searchInput}
+                onChangeText={setSearchItem}
+                placeholder="Search manufacturers"
+                autoCapitalize="none"
+                autoCorrect={false}
               />
-              <TouchableOpacity
-                onPress={() => lookUpManufacturer(searchItem)}
-                style={searchButton}
-              >
-                <Feather name="search" size={18} color="#2B3856" />
-              </TouchableOpacity>
             </View>
             <View style={existingListContainer}>
               <FlatList
-                data={existingManufacturers}
+                data={filteredManufacturers}
                 renderItem={renderItem}
-                keyExtractor={(item) =>
-                  item.id?.toString() || String(Math.random())
+                keyExtractor={(item, index) =>
+                  item.id?.toString() ?? item.name ?? index.toString()
+                }
+                keyboardShouldPersistTaps="handled"
+                ListEmptyComponent={
+                  <Text style={emptyText}>No manufacturers found.</Text>
                 }
               />
             </View>
@@ -446,144 +441,111 @@ const BatteryForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
           {Purpose === "edit" ? "update" : "add battery"}
         </Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   subContainer: {
-    flex: 1,
+    flexGrow: 1,
     flexDirection: "column",
     alignSelf: "center",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "flex-start",
-    position: "relative",
-    rowGap: 15,
-    width: 450,
-    marginTop: 15,
-    marginBottom: 25,
-    paddingVertical: 10,
-    paddingHorizontal: 0,
+    rowGap: 12,
+    width: "100%",
+    maxWidth: 700,
+    padding: 12,
     backgroundColor: "transparent",
   },
 
   sectionContainer: {
-    flex: 0.37,
-    flexDirection: "column",
-    justifyContent: "space-evenly",
-    rowGap: 5,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
     width: "100%",
-    height: "auto",
-    paddingHorizontal: 5,
-    paddingVertical: 0,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
     borderRadius: 10,
-    backgroundColor: "white",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    backgroundColor: "#FFFFFF",
   },
 
   sectionRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    height: 28,
-    borderRadius: 10,
-    padding: 0,
+    minHeight: 40,
+    gap: 8,
   },
 
   fieldContainer: {
     flexDirection: "column",
     alignItems: "flex-start",
-    justifyContent: "space-between",
-    width: "100%",
-    height: 80,
-    padding: 5,
-    borderRadius: 10,
-    backgroundColor: "white",
-  },
-
-  largeSectionContainer: {
-    flex: 0.2,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    backgroundColor: "white",
-  },
-  smallFieldContainer: {
-    width: "49%",
+    justifyContent: "center",
+    gap: 6,
+    width: "48%",
+    minHeight: 72,
+    padding: 2,
+    backgroundColor: "#FFFFFF",
   },
 
   fieldText: {
-    flex: 1,
-    color: "#060c1aff",
-    fontSize: 14,
-    fontWeight: 400,
+    color: "#334155",
+    fontSize: 13,
+    fontWeight: "600",
     width: "100%",
-    height: 20,
-  },
-
-  titleText: {
-    fontSize: 14,
-    fontWeight: 400,
   },
 
   textInput: {
-    textAlign: "left",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
     width: "100%",
-    minHeight: 30,
-    maxHeight: "auto",
-    color: "#3d474eff",
+    minHeight: 40,
+    color: "#334155",
     fontSize: 13,
-    backgroundColor: "#f8f9fa",
-    borderColor: "transparent",
+    paddingHorizontal: 8,
+    backgroundColor: "#F8F9FA",
+    borderColor: "#D3DBE0",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 8,
   },
 
   formButton: {
     flexDirection: "row",
-    alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
-    textAlignVertical: "center",
-    borderRadius: 15,
+    borderRadius: 8,
   },
 
   submitButton: {
-    width: "auto",
-    paddingVertical: 5,
-    paddingHorizontal: 30,
-    backgroundColor: "black",
-    marginTop: 5,
-    marginBottom: 15,
+    alignSelf: "center",
+    minHeight: 42,
+    marginTop: 6,
+    marginBottom: 8,
+    paddingHorizontal: 18,
+    backgroundColor: "#2B3856",
   },
 
   submitButtonText: {
-    color: "white",
-    fontSize: 13,
-    marginBottom: 2,
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
   },
 
   normalButton: {
-    width: "40%",
-    height: "100%",
-    paddingVertical: 5,
-    paddingHorizontal: 5,
-    backgroundColor: "#E4E6EB",
-    borderColor: "#2B3856",
+    flex: 1,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    backgroundColor: "#F8F9FA",
+    borderWidth: 1,
+    borderColor: "#D3DBE0",
+    borderRadius: 8,
   },
 
   normalButtonText: {
     color: "#2B3856",
-    fontSize: 13,
-    fontWeight: 400,
-    marginBottom: 2,
+    fontSize: 12,
+    fontWeight: "600",
   },
 
   existingOverlay: {
@@ -591,19 +553,30 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "flex-start",
-    backgroundColor: "#eceff5",
+    padding: 16,
+    backgroundColor: "rgba(15, 23, 42, 0.45)",
   },
 
   selectExestingContainer: {
     flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: 450,
-    height: 500,
-    marginTop: 50,
-    backgroundColor: "white",
+    width: "100%",
+    maxWidth: 440,
+    maxHeight: 560,
+    padding: 14,
+    gap: 10,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
     borderRadius: 10,
   },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 28,
+  },
+  modalTitle: { color: "#2B3856", fontSize: 16, fontWeight: "700" },
+  emptyText: { paddingVertical: 16, color: "#64748B", fontSize: 13 },
   addNewContainer: {
     flexDirection: "column",
     alignItems: "center",
@@ -638,69 +611,40 @@ const styles = StyleSheet.create({
   searchInputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    columnGap: 5,
-    width: "90%",
-    height: 40,
-    padding: 5,
-    marginTop: 10,
-    backgroundColor: "#f8f9fa",
-    borderRadius: 10,
+    gap: 8,
+    width: "100%",
+    minHeight: 44,
+    paddingHorizontal: 10,
+    backgroundColor: "#F8F9FA",
+    borderWidth: 1,
+    borderColor: "#D3DBE0",
+    borderRadius: 8,
   },
 
   searchInput: {
-    flex: 0.9,
-    height: 25,
-    fontSize: 15,
-    color: "#2B3856",
+    flex: 1,
+    minHeight: 40,
+    fontSize: 13,
+    color: "#334155",
     backgroundColor: "transparent",
-    borderColor: "#c6c8cc",
-    borderWidth: 0,
-    marginLeft: 10,
-    borderTopLeftRadius: 5,
-    borderBottomLeftRadius: 5,
-  },
-
-  focusedSearchInput: {
-    borderColor: "#2B3856",
-    borderWidth: 2,
-    backgroundColor: "#ffffff",
-    borderTopLeftRadius: 5,
-    borderBottomLeftRadius: 5,
-    paddingHorizontal: 6,
-  },
-
-  searchButton: {
-    flex: 0.1,
-    alignItems: "center",
-    justifyContent: "center",
-    height: 25,
-    backgroundColor: "transparent",
-    padding: 2,
-    borderRadius: 40,
   },
 
   existingListContainer: {
-    flex: 1,
-    flexDirection: "column",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    rowGap: 5,
+    minHeight: 80,
+    maxHeight: 430,
     width: "100%",
-    // backgroundColor: "green",
   },
   existingListItem: {
+    minHeight: 44,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start",
-    columnGap: 5,
+    justifyContent: "space-between",
     width: "100%",
-    height: 20,
-    marginVertical: 2,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF2F7",
   },
-  existingListItemText: {
-    width: "auto",
-    height: "auto",
-    color: "#2B3856",
-  },
+
+  addImageOverlay: {},
 });
 export default BatteryForm;

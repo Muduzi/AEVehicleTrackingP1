@@ -1,7 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import api from "../api";
 
 type Driver = {
@@ -49,7 +55,7 @@ const TiresDrawerScreen = () => {
   };
 
   useEffect(() => {
-    getDriverDetails(Number(id));
+    // getDriverDetails(Number(id));
   }, [id]);
 
   const CurrentPage = (page: string) => {
@@ -69,7 +75,7 @@ const TiresDrawerScreen = () => {
   const gotoTireForm = () => {
     router.push({
       pathname: `/(tabs)/(tires)/addTire/[id]`,
-      params: { id: 0 },
+      params: { id: 0, Purpose: "create" },
     });
   };
 
@@ -120,7 +126,7 @@ const TiresDrawerScreen = () => {
         }}
       >
         <Feather name="disc" size={18} color="#2B3856" />
-        Tires
+        <Text>Tires</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[gotoButton, CurrentPage("/(tabs)/(tires)/addTire/[id]")]}
@@ -129,7 +135,7 @@ const TiresDrawerScreen = () => {
         }}
       >
         <Feather name="plus" size={18} color="#2B3856" />
-        Tire
+        <Text>Tire</Text>
       </TouchableOpacity>
     </View>
   );
