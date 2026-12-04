@@ -1,0 +1,17 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Expo Start Clear Cache",
+			"type": "shell",
+			"command": "npx",
+			"args": [
+				"expo",
+				"start",
+				"--clear"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

@@ -1,12 +1,13 @@
 import { Feather } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Dimensions, StyleSheet, Text, View } from "react-native";
-import api from "./api";
+import { getCarDetails } from "../utils/getDriverData";
 
 const dimensions = Dimensions.get("window");
 const screenWidth = dimensions.width;
 
-type CarDetailsExtra = {
+export type CarDetailsExtra = {
   year_of_purchase?: string;
   registration_date?: string;
   registration_number?: string;
@@ -121,7 +122,7 @@ type CarDetails = {
   created_at?: number;
 };
 
-type DriverData = {
+export type DriverData = {
   user_id?: number;
   phone1?: string;
   phone2?: string;
@@ -147,27 +148,23 @@ const DriverScreen = ({ ID }: { ID: number }) => {
   const [carDetailsExtra, setCarDetailsExtra] =
     useState<CarDetailsExtra | null>(null);
 
-  const getDriverData = async () => {
-    try {
-      const response = await api.get(`/driver/by_user/${ID}`);
-      setDriverData(response.data);
-    } catch (error) {
-      alert(`Error fetching driver data:": ${error}`);
-    }
+  const queryClient = useQueryClient();
+  const getData = async () => {
+    setDriverData(queryClient.getQueryData(["driverData", ID]) as DriverData);
+    setCarDetailsExtra(
+      queryClient.getQueryData(["carDetailsExtra", ID]) as CarDetailsExtra,
+    );
   };
+  if (!driverData) {
+    queryClient.setQueryData(["driverData", ID], getCarDetails(ID));
+  }
 
-  const getCarDetailsExtra = async (id: number) => {
-    try {
-      const response = await api.get(`/car_details/this_car/${id}/`);
-      setCarDetailsExtra(response.data);
-    } catch (error) {
-      alert(`Error fetching car details:": ${error}`);
-    }
-  };
+  if (!carDetailsExtra) {
+    queryClient.setQueryData(["carDetailsExtra", ID], getCarDetails(ID));
+  }
 
   useEffect(() => {
-    getDriverData();
-    getCarDetailsExtra(driverData?.car_details?.id || 0);
+    getData();
   }, [ID]);
 
   const {
@@ -193,235 +190,243 @@ const DriverScreen = ({ ID }: { ID: number }) => {
     carDetailsContentItemValue,
     carDetailsContentItemValueText,
   } = styles;
+
   return (
     <View style={subContainer}>
-      <View style={driverDetailsContainer}>
-        <View style={driverDetailProfile}>
-          <Feather
-            name="user"
-            size={40}
-            color="#fff"
-            style={{ alignSelf: "center", marginTop: 20 }}
-          />
+      <View style={styles.section}>
+        <View style={driverDetailsContainer}>
+          <View style={driverDetailProfile}>
+            <Feather
+              name="user"
+              size={40}
+              color="#fff"
+              style={{ alignSelf: "center", marginTop: 20 }}
+            />
+          </View>
+          <View style={driverDetailsContent}>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>Full Name</Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.user?.user_name}
+                </Text>
+              </View>
+            </View>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>
+                  <Feather name="mail" size={14} color="#888" />
+                  Email
+                </Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.user?.email}
+                </Text>
+              </View>
+            </View>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>
+                  <Feather name="phone" size={14} color="#888" />
+                  Phone
+                </Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.phone1}
+                </Text>
+              </View>
+            </View>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>
+                  <Feather name="phone" size={14} color="#888" />
+                  Phone
+                </Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.phone2}
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View style={[driverDetailsContent, { flex: 4.3 }]}>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>
+                  Licence Number
+                </Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.created_at?.split("T")[0]}
+                </Text>
+              </View>
+            </View>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>
+                  Start Date
+                </Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.start_date?.split("T")[0]}
+                </Text>
+              </View>
+            </View>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>
+                  Expiry Date
+                </Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.expiry_date?.split("T")[0]}
+                </Text>
+              </View>
+            </View>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>Days Used</Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.days_used}
+                </Text>
+              </View>
+            </View>
+            <View style={driverDetailsContentItem}>
+              <View style={driverDetailsContentItemTitle}>
+                <Text style={driverDetailsContentItemTitleText}>
+                  Days Remaining
+                </Text>
+                <Text style={driverDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={driverDetailsContentItemValue}>
+                <Text style={driverDetailsContentItemValueText}>
+                  {driverData?.days_remaining}
+                </Text>
+              </View>
+            </View>
+          </View>
         </View>
-        <View style={driverDetailsContent}>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>Full Name</Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.user?.user_name}
-              </Text>
-            </View>
-          </View>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>
-                <Feather name="mail" size={14} color="#888" />
-                Email
-              </Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.user?.email}
-              </Text>
-            </View>
-          </View>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>
-                <Feather name="phone" size={14} color="#888" />
-                Phone
-              </Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.phone1}
-              </Text>
-            </View>
-          </View>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>
-                <Feather name="phone" size={14} color="#888" />
-                Phone
-              </Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.phone2}
-              </Text>
-            </View>
-          </View>
-        </View>
-        <View style={[driverDetailsContent, { flex: 4.3 }]}>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>
-                Licence Number
-              </Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.created_at?.split("T")[0]}
-              </Text>
-            </View>
-          </View>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>Start Date</Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.start_date?.split("T")[0]}
-              </Text>
-            </View>
-          </View>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>Expiry Date</Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.expiry_date?.split("T")[0]}
-              </Text>
-            </View>
-          </View>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>Days Used</Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.days_used}
-              </Text>
-            </View>
-          </View>
-          <View style={driverDetailsContentItem}>
-            <View style={driverDetailsContentItemTitle}>
-              <Text style={driverDetailsContentItemTitleText}>
-                Days Remaining
-              </Text>
-              <Text style={driverDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={driverDetailsContentItemValue}>
-              <Text style={driverDetailsContentItemValueText}>
-                {driverData?.days_remaining}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </View>
 
-      <View style={carDetailsContainer}>
-        <View style={statsContainer}>
-          <View style={statsItem}>
-            <Text style={statsItemValue}>
-              {carDetailsExtra?.issues_count || 0}
-            </Text>
-            <Text style={statsItemTitle}>Reported Issues</Text>
-          </View>
-          <View style={statsItem}>
-            <Text style={statsItemValue}>20</Text>
-            <Text style={statsItemTitle}>Violations</Text>
-          </View>
-          <View style={statsItem}>
-            <Text style={statsItemValue}>2</Text>
-            <Text style={statsItemTitle}>Current Breakdowns</Text>
-          </View>
-          <View style={statsItem}>
-            <Text style={statsItemValue}>2</Text>
-            <Text style={statsItemTitle}>Historical Breakdowns</Text>
-          </View>
-        </View>
-        <View style={carDetailsContent}>
-          <View style={carDetailsContentItem}>
-            <View style={carDetailsContentItemTitle}>
-              <Text style={carDetailsContentItemTitleText}>Reg Number</Text>
-              <Text style={carDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={carDetailsContentItemValue}>
-              <Text style={carDetailsContentItemValueText}>
-                {driverData?.car_details?.registration_number}
+        <View style={carDetailsContainer}>
+          <View style={statsContainer}>
+            <View style={statsItem}>
+              <Text style={statsItemValue}>
+                {carDetailsExtra?.issues_count || 0}
               </Text>
+              <Text style={statsItemTitle}>Reported Issues</Text>
+            </View>
+            <View style={statsItem}>
+              <Text style={statsItemValue}>20</Text>
+              <Text style={statsItemTitle}>Violations</Text>
+            </View>
+            <View style={statsItem}>
+              <Text style={statsItemValue}>2</Text>
+              <Text style={statsItemTitle}>Current Breakdowns</Text>
+            </View>
+            <View style={statsItem}>
+              <Text style={statsItemValue}>2</Text>
+              <Text style={statsItemTitle}>Historical Breakdowns</Text>
             </View>
           </View>
-          <View style={carDetailsContentItem}>
-            <View style={carDetailsContentItemTitle}>
-              <Text style={carDetailsContentItemTitleText}>
-                Mileage First Used
-              </Text>
-              <Text style={carDetailsContentItemTitleText}>:</Text>
+          <View style={carDetailsContent}>
+            <View style={carDetailsContentItem}>
+              <View style={carDetailsContentItemTitle}>
+                <Text style={carDetailsContentItemTitleText}>Reg Number</Text>
+                <Text style={carDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={carDetailsContentItemValue}>
+                <Text style={carDetailsContentItemValueText}>
+                  {driverData?.car_details?.registration_number}
+                </Text>
+              </View>
             </View>
-            <View style={carDetailsContentItemValue}>
-              <Text style={carDetailsContentItemValueText}>
-                {carDetailsExtra?.driver?.mileage_first_used}
-              </Text>
+            <View style={carDetailsContentItem}>
+              <View style={carDetailsContentItemTitle}>
+                <Text style={carDetailsContentItemTitleText}>
+                  Mileage First Used
+                </Text>
+                <Text style={carDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={carDetailsContentItemValue}>
+                <Text style={carDetailsContentItemValueText}>
+                  {carDetailsExtra?.driver?.mileage_first_used}
+                </Text>
+              </View>
             </View>
-          </View>
-          <View style={carDetailsContentItem}>
-            <View style={carDetailsContentItemTitle}>
-              <Text style={carDetailsContentItemTitleText}>
-                Current Mileage
-              </Text>
-              <Text style={carDetailsContentItemTitleText}>:</Text>
+            <View style={carDetailsContentItem}>
+              <View style={carDetailsContentItemTitle}>
+                <Text style={carDetailsContentItemTitleText}>
+                  Current Mileage
+                </Text>
+                <Text style={carDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={carDetailsContentItemValue}>
+                <Text style={carDetailsContentItemValueText}>
+                  {driverData?.car_details?.current_mileage}
+                </Text>
+              </View>
             </View>
-            <View style={carDetailsContentItemValue}>
-              <Text style={carDetailsContentItemValueText}>
-                {driverData?.car_details?.current_mileage}
-              </Text>
+            <View style={carDetailsContentItem}>
+              <View style={carDetailsContentItemTitle}>
+                <Text style={carDetailsContentItemTitleText}>
+                  Mileage After Last Service
+                </Text>
+                <Text style={carDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={carDetailsContentItemValue}>
+                <Text style={carDetailsContentItemValueText}>
+                  {carDetailsExtra?.mileage_since_last_service}
+                </Text>
+              </View>
             </View>
-          </View>
-          <View style={carDetailsContentItem}>
-            <View style={carDetailsContentItemTitle}>
-              <Text style={carDetailsContentItemTitleText}>
-                Mileage After Last Service
-              </Text>
-              <Text style={carDetailsContentItemTitleText}>:</Text>
+            <View style={carDetailsContentItem}>
+              <View style={carDetailsContentItemTitle}>
+                <Text style={carDetailsContentItemTitleText}>
+                  COF Days Remaining
+                </Text>
+                <Text style={carDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={carDetailsContentItemValue}>
+                <Text style={carDetailsContentItemValueText}>
+                  {carDetailsExtra?.cof_days_remaining}
+                </Text>
+              </View>
             </View>
-            <View style={carDetailsContentItemValue}>
-              <Text style={carDetailsContentItemValueText}>
-                {carDetailsExtra?.mileage_since_last_service}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsContentItem}>
-            <View style={carDetailsContentItemTitle}>
-              <Text style={carDetailsContentItemTitleText}>
-                COF Days Remaining
-              </Text>
-              <Text style={carDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={carDetailsContentItemValue}>
-              <Text style={carDetailsContentItemValueText}>
-                {carDetailsExtra?.cof_days_remaining}
-              </Text>
-            </View>
-          </View>
-          <View style={carDetailsContentItem}>
-            <View style={carDetailsContentItemTitle}>
-              <Text style={carDetailsContentItemTitleText}>
-                Insurance Days Remaining
-              </Text>
-              <Text style={carDetailsContentItemTitleText}>:</Text>
-            </View>
-            <View style={carDetailsContentItemValue}>
-              <Text style={carDetailsContentItemValueText}>
-                {carDetailsExtra?.insurance_days_remaining}
-              </Text>
+            <View style={carDetailsContentItem}>
+              <View style={carDetailsContentItemTitle}>
+                <Text style={carDetailsContentItemTitleText}>
+                  Insurance Days Remaining
+                </Text>
+                <Text style={carDetailsContentItemTitleText}>:</Text>
+              </View>
+              <View style={carDetailsContentItemValue}>
+                <Text style={carDetailsContentItemValueText}>
+                  {carDetailsExtra?.insurance_days_remaining}
+                </Text>
+              </View>
             </View>
           </View>
         </View>
       </View>
+      <View style={styles.section}></View>
     </View>
   );
 };
@@ -436,7 +441,13 @@ const styles = StyleSheet.create({
     columnGap: 20,
     width: screenWidth * 0.6,
     height: "100%",
-    // backgroundColor: "white",
+    backgroundColor: "purple",
+  },
+
+  section: {
+    flex: 1,
+    height: 500,
+    backgroundColor: "purple",
   },
 
   driverDetailsContainer: {

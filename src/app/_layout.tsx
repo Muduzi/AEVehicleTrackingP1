@@ -1,15 +1,22 @@
 /*import { useColorScheme } from '@/hooks/use-color-scheme';*/
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Redirect, Slot, usePathname } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AuthProvider, useAuth } from '../context/authcontext';
+import { persister, queryClient } from '../utils/queryClient';
 
 const RootLayout = () => {
   /*const colorScheme = useColorScheme();*/
 
   return (
-    <AuthProvider>
-      <AuthGuard />
-    </AuthProvider>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{ persister, maxAge: 1000 * 60 * 60 * 24 }}
+    >
+      <AuthProvider>
+        <AuthGuard />
+      </AuthProvider>
+    </PersistQueryClientProvider>
   );
 }
 

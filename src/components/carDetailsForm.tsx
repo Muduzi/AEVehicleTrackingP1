@@ -219,9 +219,9 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
   };
 
   useEffect(() => {
-    if (Purpose == "create") {
+    if (Purpose === "create") {
       getCar(Id);
-    } else if (Purpose == "edit") {
+    } else if (Purpose === "edit") {
       getCarDetails(Id);
     }
     getProjects();
@@ -263,9 +263,9 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
       return;
     }
 
-    if (field == "registration_date") {
+    if (field === "registration_date") {
       setRegistrationDate(currentDate);
-    } else if (field == "year_of_purchase") {
+    } else if (field === "year_of_purchase") {
       setPurchaseDate(currentDate);
     }
     // setDate(currentDate);
@@ -323,7 +323,7 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
       carDetailsData.project_id = Number(carDetailsData.project_id);
     }
 
-    if (projects.length == 1) {
+    if (projects.length === 1) {
       carDetailsData.project_id = Number(projects[0].id);
     }
 
@@ -331,12 +331,12 @@ const CarDetailsForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
     try {
       console.log(`Submitting car details: ${JSON.stringify(carDetailsData)}`);
 
-      if (Purpose == "edit") {
+      if (Purpose === "edit") {
         const response = await api.patch(`/car_details/${Id}/`, carDetailsData);
         alert(
           `Car details patch submitted successfully: ${JSON.stringify(response.data)}`,
         );
-      } else if (Purpose == "create") {
+      } else if (Purpose === "create") {
         const response = await api.post("/car_details/", carDetailsData);
         alert(
           `Car details create submitted successfully: ${JSON.stringify(response.data)}`,

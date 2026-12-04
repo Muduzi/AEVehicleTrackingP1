@@ -177,7 +177,7 @@ const Driverform = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
 
     const formData = new FormData();
 
-    formData.append("user_id", String(selectedUserId));
+    formData.append("user_id", String(selectedUserId ?? users[0]?.id ?? 0));
     formData.append("phone1", userFormData.phone1 ?? "");
     formData.append("phone2", userFormData.phone2 ?? "");
 

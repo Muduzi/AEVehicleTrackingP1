@@ -1,0 +1,15 @@
+.git
+.gitignore
+.expo
+node_modules
+dist
+web-build
+android
+ios
+.env
+.env.*
+!.env.example
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo

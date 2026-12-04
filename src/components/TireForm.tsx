@@ -2,14 +2,14 @@ import { Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useState } from "react";
 import {
-  FlatList,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    FlatList,
+    Modal,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { removeEmptyFormValues } from "../utils/formPayload";
 import api from "./api";
@@ -175,6 +175,7 @@ const TireForm = ({ Id, Purpose }: { Id: number; Purpose: string }) => {
       const dataToSubmit = removeEmptyFormValues({
         ...formData,
         manufacturer_id: manufacturerId,
+        cost: Number(formData.cost) || 0,
       });
       if (Purpose === "edit") {
         await api.patch(`/tires/${Id}/`, dataToSubmit);

@@ -1,11 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -146,10 +145,23 @@ type Issue = {
   created_at?: string;
 };
 
-type IssuesStats = {
-  total_issues?: number;
-  pending_issues?: number;
-  closed_issues?: number;
+type image = {
+  url: string;
+  content_type: string;
+  size: number;
+  id: number;
+  created_at: string;
+};
+
+type imageBatch = {
+  car_details_id?: number;
+  user_id?: number;
+  user?: User;
+  created_by?: User;
+  car_details?: CarDetails;
+  images: image[];
+  id?: number;
+  created_at?: string;
 };
 
 const CarDetailsScreen = ({ carId }: { carId: number }) => {
@@ -158,11 +170,14 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
   const [carDetails, setCarDetails] = useState<CarDetails | null>(null);
   const [driver, setDriver] = useState<CarDriver | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
-  const [issuesStats, setIssuesStats] = useState<IssuesStats>({
-    total_issues: 0,
-    pending_issues: 0,
-    closed_issues: 0,
-  });
+
+  const [carImageList, setCarImageList] = useState<imageBatch[]>([]);
+  const [viewBatch, setViewBatch] = useState<imageBatch | null>(null);
+  const [viewImageCurrentImage, setViewImageCurrentImage] = useState<number>(0);
+  const [addImageModal, setAddImageModal] = useState<boolean>(false);
+
+  const viewImageScroll = useRef<FlatList>(null);
+  const uriPath = "http://localhost:8000";
 
   const getCarDetails = async (id: number) => {
     try {
@@ -186,23 +201,48 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
       console.log(`failed to get the driver: ${error}`);
     }
   };
-  
+
   const getCarsIssues = async (id: number) => {
     try {
       const response = await api.get(`/reported_issue/by_car/${id}`);
-      setIssues(response.data || []);
+      setIssues(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       alert(`Error fetching car issues:", ${error}`);
       setIssues([]);
     }
   };
 
-  const getIssuesStats = (data: Issue[]) => {
-    const total_issues = data.length || 0;
-    const pending_issues = data.filter((issue) => !issue.service).length || 0;
-    const closed_issues = data.filter((issue) => issue.service).length || 0;
+  const viewImageScrollLeft = () => {
+    setViewImageCurrentImage((currentIndex) => Math.max(currentIndex - 1, 0));
+  };
 
-    setIssuesStats({ total_issues, pending_issues, closed_issues });
+  const viewImageScrollRight = () => {
+    const lastImageIndex = (viewBatch?.images?.length ?? 0) - 1;
+    setViewImageCurrentImage((currentIndex) =>
+      Math.min(currentIndex + 1, Math.max(lastImageIndex, 0)),
+    );
+  };
+
+  const currentMainImage =
+    viewBatch?.images?.[viewImageCurrentImage]?.url || null;
+
+  const getCarImages = async (id: number) => {
+    try {
+      const response = await api.get(
+        `/car_details/car_image_library/details_id/`,
+        {
+          params: { details_id: id },
+        },
+      );
+
+      const batches = response.data || [];
+      setCarImageList(batches);
+      setViewBatch(batches[0] || null);
+
+      setViewImageCurrentImage(0);
+    } catch (error) {
+      alert(`Failed to get images: ${error}`);
+    }
   };
 
   useEffect(() => {
@@ -210,19 +250,22 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
 
     getCarDetails(carId);
     getCarsIssues(carId);
+    getCarImages(carId);
   }, [carId]);
 
-  useEffect(() => {
-    getIssuesStats(issues);
+  const issuesStats = useMemo(() => {
+    const pending_issues = issues.filter((issue) => !issue.service).length;
+    const closed_issues = issues.length - pending_issues;
+
+    return {
+      total_issues: issues.length,
+      pending_issues,
+      closed_issues,
+    };
   }, [issues]);
 
   const issueChartData = useMemo(
     () => [
-      {
-        value: issuesStats.total_issues || 0,
-        label: "Total",
-        color: "#2B3856",
-      },
       {
         value: issuesStats.pending_issues || 0,
         label: "Pending",
@@ -237,30 +280,47 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
     [issuesStats],
   );
 
-  const cofDaysUsed =
-    Number(carDetails?.cof_duration || 0) -
-    Number(carDetails?.cof_days_remaining || 0);
-
-  const insuranceDaysUsed =
-    Number(carDetails?.insurance_duration || 0) -
-    Number(carDetails?.insurance_days_remaining || 0);
+  const cofDaysLeft = Math.max(
+    Number(carDetails?.cof_days_remaining || 0),
+    0,
+  );
+  const insuranceDaysLeft = Math.max(
+    Number(carDetails?.insurance_days_remaining || 0),
+    0,
+  );
+  const cofDaysUsed = Math.max(
+    Number(carDetails?.cof_duration || 0) - cofDaysLeft,
+    0,
+  );
+  const insuranceDaysUsed = Math.max(
+    Number(carDetails?.insurance_duration || 0) - insuranceDaysLeft,
+    0,
+  );
 
   const cofDaysLeftPieChart = [
     {
-      value: Number(carDetails?.cof_duration || 0),
+      value: cofDaysLeft,
       color: "#e2e8f0",
       label: "Remaining",
     },
-    { value: cofDaysUsed || 0, color: "#2B3856", label: "Used" },
+    {
+      value: Math.max(cofDaysUsed, 0),
+      color: "#2B3856",
+      label: "Used",
+    },
   ];
 
   const insuranceDaysLeftPieChart = [
     {
-      value: Number(carDetails?.insurance_duration || 0),
+      value: insuranceDaysLeft,
       color: "#e2e8f0",
       label: "Remaining",
     },
-    { value: insuranceDaysUsed || 0, color: "#2B3856", label: "Used" },
+    {
+      value: Math.max(insuranceDaysUsed, 0),
+      color: "#2B3856",
+      label: "Used",
+    },
   ];
 
   const gotoCarDetailsForm = () => {
@@ -320,25 +380,42 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
         <View style={styles.leftPanel}>
           <View style={styles.imageCard}>
             <View style={styles.imageWrap}>
-              <Image
-                source={require("C:/Users/DELL/AEVehicleTrackingUI/src/assets/toyotaHilux.jpeg")}
-                resizeMode="cover"
-                style={styles.image}
-              />
+              {currentMainImage ? (
+                <Image
+                  source={{ uri: `${uriPath}${currentMainImage}` }}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              ) : (
+                <Image
+                  source={require("../assets/toyotaHilux.jpeg")}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              )}
             </View>
 
             <View style={styles.imageControls}>
-              <Pressable style={styles.controlButton}>
+              <TouchableOpacity
+                onPress={viewImageScrollLeft}
+                style={styles.controlButton}
+              >
                 <Feather name="chevron-left" size={18} color="#0f172a" />
-              </Pressable>
+              </TouchableOpacity>
 
               <View style={styles.imageCounter}>
-                <Text style={styles.imageCounterText}>1 / 5</Text>
+                <Text style={styles.imageCounterText}>
+                  {viewBatch?.images?.length ? viewImageCurrentImage + 1 : 0} /{" "}
+                  {viewBatch?.images?.length ?? 0}
+                </Text>
               </View>
 
-              <Pressable style={styles.controlButton}>
+              <TouchableOpacity
+                onPress={viewImageScrollRight}
+                style={styles.controlButton}
+              >
                 <Feather name="chevron-right" size={18} color="#0f172a" />
-              </Pressable>
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -388,16 +465,12 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
             <View style={styles.metricCard}>
               <View style={styles.metricHeader}>
                 <Text style={styles.metricTitle}>COF</Text>
-                <Text style={styles.metricMeta}>
-                  {carDetails?.cof_duration || 0} days
-                </Text>
+                <Text style={styles.metricMeta}>{cofDaysLeft || 0} days</Text>
               </View>
 
               <View style={styles.metricBody}>
                 <View style={styles.metricValueWrap}>
-                  <Text style={styles.metricValue}>
-                    {carDetails?.cof_duration || 0}
-                  </Text>
+                  <Text style={styles.metricValue}>{cofDaysLeft || 0}</Text>
                   <Text style={styles.metricDelta}>-{cofDaysUsed || 0}</Text>
                 </View>
 
@@ -417,14 +490,14 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
               <View style={styles.metricHeader}>
                 <Text style={styles.metricTitle}>Insurance</Text>
                 <Text style={styles.metricMeta}>
-                  {carDetails?.insurance_duration || 0} days
+                  {insuranceDaysLeft || 0} days
                 </Text>
               </View>
 
               <View style={styles.metricBody}>
                 <View style={styles.metricValueWrap}>
                   <Text style={styles.metricValue}>
-                    {carDetails?.insurance_duration || 0}
+                    {insuranceDaysLeft || 0}
                   </Text>
                   <Text style={styles.metricDelta}>
                     -{insuranceDaysUsed || 0}
@@ -570,27 +643,27 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
           </View>
 
           <View style={styles.issuesCard}>
-            <Text style={styles.cardTitle}>Reported Issues</Text>
+            <Text style={styles.cardTitle}>
+              Reported Issues ({issuesStats.total_issues || 0})
+            </Text>
 
             <View style={styles.chartWrap}>
               <View style={styles.legend}>
                 <View style={styles.legendItem}>
                   <View
-                    style={[styles.legendColor, { backgroundColor: "#2B3856" }]}
-                  />
-                  <Text style={styles.legendText}>Total</Text>
-                </View>
-                <View style={styles.legendItem}>
-                  <View
                     style={[styles.legendColor, { backgroundColor: "#64748b" }]}
                   />
-                  <Text style={styles.legendText}>Pending</Text>
+                  <Text style={styles.legendText}>
+                    Pending ({issuesStats.pending_issues || 0})
+                  </Text>
                 </View>
                 <View style={styles.legendItem}>
                   <View
                     style={[styles.legendColor, { backgroundColor: "#22c55e" }]}
                   />
-                  <Text style={styles.legendText}>Closed</Text>
+                  <Text style={styles.legendText}>
+                    Closed ({issuesStats.closed_issues || 0})
+                  </Text>
                 </View>
               </View>
 
@@ -638,7 +711,7 @@ const CarDetailsScreen = ({ carId }: { carId: number }) => {
 const styles = StyleSheet.create({
   subContainer: {
     flex: 1,
-    width: screenWidth * 0.9,
+    width: screenWidth * 0.8,
     // backgroundColor: "#f4f7fb",
   },
 
@@ -658,13 +731,13 @@ const styles = StyleSheet.create({
   },
 
   leftPanel: {
-    flex: 1,
+    flex: 0.8,
     gap: 16,
     minWidth: 320,
   },
 
   rightPanel: {
-    flex: 1.4,
+    flex: 1.2,
     gap: 16,
     minWidth: 320,
   },
@@ -684,7 +757,7 @@ const styles = StyleSheet.create({
 
   imageWrap: {
     width: "100%",
-    height: 230,
+    height: 300,
     borderRadius: 14,
     overflow: "hidden",
     backgroundColor: "#e2e8f0",

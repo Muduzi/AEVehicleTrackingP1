@@ -1,50 +1,67 @@
-# Welcome to your Expo app 👋
+# AEVehicleTrackingUI
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo Router frontend for the AE Vehicle Tracking application.
 
-## Get started
+## Local development
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Install dependencies and run the Expo development server:
 
 ```bash
-npm run reset-project
+npm ci
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Continue using the normal Expo workflow while developing. The Docker image is
+for serving the production web build; it does not replace the native
+Android/iOS development workflow.
 
-## Learn more
+## Production web deployment with Docker
 
-To learn more about developing your project with Expo, look at the following resources:
+The multi-stage `Dockerfile` exports the Expo web app and serves its static
+files with Nginx. `docker-compose.yml` runs the frontend container on port
+`8080`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+docker compose up --build --force-recreate -d
+```
 
-## Join the community
+Visit `http://localhost:8080`. Check status and logs with:
 
-Join our community of developers creating universal apps.
+```bash
+docker compose ps
+docker compose logs -f web
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The web server makes browsers revalidate HTML and static assets, so rebuilt
+frontend changes are picked up without relying on a long-lived cached bundle.
+
+To stop the frontend:
+
+```bash
+docker compose down
+```
+
+Put a TLS-enabled reverse proxy (for example, Caddy, Traefik, or a host Nginx)
+in front of port `8080` for a public server deployment. The FastAPI backend
+remains a separate service/project and is not included in this Compose stack.
+
+### Backend URL limitation
+
+The app currently hard-codes `http://localhost:8000` as its API origin in
+`src/components/api.tsx`, `src/components/carDetailsScreen.tsx`, and
+`src/components/carImagesScreen.tsx`. In a deployed browser, `localhost` means
+the visitor's own device, not the server. Therefore the Dockerized frontend can
+be deployed now, but authenticated/API-backed features will not work for remote
+visitors until those references are made configurable and set to the
+browser-reachable FastAPI URL. The app source has intentionally not been
+changed.
+
+For a separate frontend/backend deployment, also configure FastAPI CORS to
+allow the frontend's HTTPS origin. Do not use `localhost` as the deployed API
+URL.
+
+The current working tree's `package.json` and `package-lock.json` are out of
+sync, so the Docker build runs `npm install` to reconcile them inside the
+temporary build image. Before deployment, synchronize and commit the lockfile
+with `npm install` for repeatable builds. The container build does not require
+the FastAPI project or change the Android/iOS app build.

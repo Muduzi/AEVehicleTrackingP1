@@ -75,6 +75,24 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="(driverPortal)"
+        options={{
+          title: "driverPortal",
+          tabBarIcon: ({ focused }) => (
+            <Feather
+              name={"users"}
+              size={iconStyle.iconeSize}
+              color={focused ? iconStyle.focused : iconStyle.unfocused}
+            />
+          ),
+          headerStyle: {
+            backgroundColor: "transparent",
+            shadowColor: "transparent",
+          },
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
         name="(drivers)"
         options={{
           title: "",

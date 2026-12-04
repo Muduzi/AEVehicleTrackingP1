@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { DrawerActions } from "expo-router/react-navigation";
 import { useNavigation } from "expo-router";
 import {
   Dimensions,
@@ -32,7 +31,7 @@ const OpenDrawerButton = ({ title }: Props) => {
       <View style={callDrawer}>
         <TouchableOpacity
           onPress={() => {
-            navigation.dispatch(DrawerActions.openDrawer());
+            navigation.dispatch({ type: "OPEN_DRAWER" });
           }}
           style={openDrawerStyle}
         >

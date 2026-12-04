@@ -337,7 +337,7 @@ const CarImages = ({ Id }: { Id: number }) => {
             />
           ) : (
             <Image
-              source={require("C:/Users/DELL/AEVehicleTrackingUI/src/assets/toyotaHilux.jpeg")}
+              source={require("../assets/toyotaHilux.jpeg")}
               style={styles.mainImage}
               resizeMode="cover"
             />
@@ -498,13 +498,13 @@ const styles = StyleSheet.create({
     gap: 16,
     width: "90%",
     padding: 16,
-    backgroundColor: "#f4f7fb",
+    // backgroundColor: "#f4f7fb",
   },
 
   viewerCard: {
-    flex: 1.2,
-    minWidth: 320,
-    backgroundColor: "#ffffff",
+    flex: 0.7,
+    minWidth: 300,
+    backgroundColor: "#f8f9fa",
     borderRadius: 15,
     borderWidth: 1,
     borderColor: "#edf2f7",
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
 
   previewBox: {
     width: "100%",
-    height: 350,
+    height: 400,
     borderRadius: 16,
     overflow: "hidden",
     backgroundColor: "#e2e8f0",
@@ -631,9 +631,9 @@ const styles = StyleSheet.create({
   },
 
   libraryCard: {
-    flex: 0.8,
+    flex: 1,
     minWidth: 280,
-    backgroundColor: "#ffffff",
+    backgroundColor: "#f8f9fa",
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#edf2f7",
